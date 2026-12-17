@@ -42,7 +42,7 @@ npx git-bloom . --serve  # Visualize the current Git checkout
 Open the printed URL. Press Ctrl+C to stop the server. The second command also saves a
 static site in `git-bloom-site`. Choose a fresh folder with `--out` on subsequent runs.
 
-If the package isn’t available yet, [run from source](#development).
+To work on Git Bloom itself, [run from source](#development).
 
 ## Browser
 
@@ -170,9 +170,12 @@ GitHub Actions runs checks on pull requests and pushes to `main`. Cloudflare bui
 and deploys [git-bloom.dhrv.pw](https://git-bloom.dhrv.pw/) directly from the linked
 repository. Manage the production branch and build settings in Cloudflare.
 
-For npm, configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `0xdhrv/git-bloom` with workflow `publish.yml` and direct publishing enabled. If npm requires an existing package to configure trust, publish the first version once from an authenticated checkout with `npm publish --access public`. Use a new version for the next release.
+To publish a new version, update `package.json` and `package-lock.json` together.
+Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.2`.
 
-Publish a stable GitHub release with a tag matching `v` plus the package version, for example `v0.0.1`. The workflow verifies the tag, builds, tests and publishes to npm. Prereleases are skipped.
+The [release workflow](.github/workflows/publish.yml) checks the tag, builds the package,
+runs the tests and publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+Prereleases are skipped.
 
 </details>
 

@@ -1,13 +1,19 @@
 import { mix } from "./rhythm.js";
 export function repository(value) {
-  const match = value
+  // Only strip one recognized GitHub remote prefix. SSH is an input
+  // format here, never a transport or an authentication mechanism.
+  const path = value
     .trim()
-    .match(
-      /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([a-z0-9][a-z0-9-]{0,38})\/([a-z0-9_.-]{1,100})\/?(?:[?#].*)?$/i,
+    .replace(
+      /^(?:git@github\.com:|ssh:\/\/git@(?:github\.com(?::22)?|ssh\.github\.com:443)\/|(?:https?:\/\/)?(?:www\.)?github\.com\/)/i,
+      "",
     );
+  const match = path.match(
+    /^([a-z0-9][a-z0-9-]{0,38})\/([a-z0-9_.-]{1,104})\/?(?:[?#].*)?$/i,
+  );
   const name = match?.[2].replace(/\.git$/i, "");
-  if (!name || /^\.+$/.test(name))
-    throw Error("Enter a public github.com/owner/repo URL.");
+  if (!name || name.length > 100 || /^\.+$/.test(name))
+    throw Error("Enter a public GitHub HTTPS or SSH link, or owner/repo.");
   return match[1] + "/" + name;
 }
 export async function loadHistory(repo, signal, progress) {

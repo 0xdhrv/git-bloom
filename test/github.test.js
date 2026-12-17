@@ -4,6 +4,11 @@ import { repository, loadHistory } from "../dist/github.js";
 test("Only public GitHub repository paths are accepted", () => {
   for (const input of [
     "org/project",
+    " git@github.com:org/project.git ",
+    "git@github.com:org/project",
+    "ssh://git@github.com/org/project.git",
+    "ssh://git@github.com:22/org/project.git",
+    "ssh://git@ssh.github.com:443/org/project.git",
     "https://github.com/org/project.git",
     "github.com/org/project/?tab=readme",
   ])
@@ -14,6 +19,13 @@ test("Only public GitHub repository paths are accepted", () => {
     "org/project/pulls",
     "github.com/owner/name/tree/main",
     "org/.git",
+    "git@other.com:org/project.git",
+    "git@github.com.example.org:org/project.git",
+    "ssh://git@github.com@evil.example/org/project",
+    "git@github.com:org/project/tree/main",
+    "git@github.com:org/..",
+    "git@github.com:org/.git",
+    "git@github.com:github.com/org/project",
   ])
     assert.throws(() => repository(input));
 });
@@ -21,6 +33,7 @@ test("Sampling spans the first and last pages and pins the revision", async (t) 
   const pages = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     assert.equal(url.origin, "https://api.github.com");
+    assert.equal(url.pathname, "/repos/org/project/commits");
     const page = Number(url.searchParams.get("page"));
     if (page !== 1) assert.equal(url.searchParams.get("sha"), "abc");
     pages.push(page);
@@ -37,7 +50,7 @@ test("Sampling spans the first and last pages and pins the revision", async (t) 
     );
   });
   const result = await loadHistory(
-    "org/project",
+    "git@github.com:org/project.git",
     new AbortController().signal,
     () => {},
   );

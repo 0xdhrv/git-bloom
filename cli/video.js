@@ -1,3 +1,4 @@
+import { ranges } from "../dist/wallpaper.js";
 import { chromium } from "playwright-core";
 import { copyFile } from "node:fs/promises";
 import { constants } from "node:fs";
@@ -19,31 +20,63 @@ export async function video(url, file, options) {
     await page.goto(url);
     await page.waitForSelector("#save:enabled");
     await page.click("#save");
-    for (const [group, value] of [
-      ["shape", options.shape],
-      ["format", options.png ? "png" : "mp4"],
-      ["length", options.duration],
-    ]) {
-      if (group === "length" && options.png) continue;
-      await page.click(
-        "#" + group + ' ui-segmented-control-item[value="' + value + '"]',
-      );
-    }
-    if (!options.png) {
-      await page.selectOption(
-        "#music",
-        options.silent ? "none" : (options.sound ?? "classic"),
-      );
-      for (const [flag, field] of [
-        ["intro", "opening"],
-        ["outro", "closing"],
-      ]) {
-        if (!options[flag]) continue;
-        await page.check("#" + flag);
-        await page.fill("#" + field, options[flag]);
+    if (options.wallpaper) {
+      await page.click('#format [value="wallpaper"]');
+      if (options.size) {
+        await page.selectOption("#screen-size", "custom");
+        const [width, height] = options.size.split("x");
+        await page.fill("#wall-width", width);
+        await page.fill("#wall-height", height);
       }
+      await page.evaluate(
+        (settings) => {
+          for (const [key, value] of Object.entries(settings)) {
+            const input = document.getElementById(key);
+            input.value = value;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        },
+        {
+          ...Object.fromEntries(
+            Object.keys(ranges)
+              .filter((key) => options[key] !== undefined)
+              .map((key) => [key, options[key]]),
+          ),
+          ...(options.background && {
+            "wall-background": options.background.startsWith("gradient:")
+              ? "gradient"
+              : "solid",
+            "wall-color": options.background.slice(-7),
+          }),
+        },
+      );
+    } else {
+      for (const [group, value] of [
+        ["shape", options.shape],
+        ["format", options.png ? "png" : "mp4"],
+        ["length", options.duration],
+      ]) {
+        if (group === "length" && options.png) continue;
+        await page.click(
+          "#" + group + ' ui-segmented-control-item[value="' + value + '"]',
+        );
+      }
+      if (!options.png) {
+        await page.selectOption(
+          "#music",
+          options.silent ? "none" : (options.sound ?? "classic"),
+        );
+        for (const [flag, field] of [
+          ["intro", "opening"],
+          ["outro", "closing"],
+        ]) {
+          if (!options[flag]) continue;
+          await page.check("#" + flag);
+          await page.fill("#" + field, options[flag]);
+        }
+      }
+      if (options["no-labels"]) await page.uncheck("#labels");
     }
-    if (options["no-labels"]) await page.uncheck("#labels");
 
     const result = Promise.race([
       page.waitForEvent("download", { timeout: 600000 }),

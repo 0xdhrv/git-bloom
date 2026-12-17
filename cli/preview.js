@@ -18,6 +18,7 @@ export async function preview(dir, { font, ui, port = 0 } = {}) {
     "rhythm.js": "text/javascript",
     "score.js": "text/javascript",
     "sonnet.js": "text/javascript",
+    "wallpaper.js": "text/javascript",
     "fractals.js": "text/javascript",
   };
   if (ui) {

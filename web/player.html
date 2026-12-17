@@ -79,65 +79,145 @@
       <div id="format">
         <ui-segmented-control aria-label="Format" default-value="mp4"
           ><ui-segmented-control-item value="mp4">MP4</ui-segmented-control-item
-          ><ui-segmented-control-item value="png"
-            >PNG</ui-segmented-control-item
+          ><ui-segmented-control-item value="png">PNG</ui-segmented-control-item
+          ><ui-segmented-control-item value="wallpaper"
+            >Wallpaper</ui-segmented-control-item
           ></ui-segmented-control
         >
       </div>
-      <div class="row label">
-        <span>Aspect ratio</span><small id="resolution"></small>
+      <div id="wall-settings" hidden>
+        <div class="wall-stage">
+          <canvas id="wall-preview" aria-label="Wallpaper preview"></canvas>
+          <small id="wall-info" role="status"></small>
+        </div>
+        <div class="wall-tools">
+          <ui-segmented-control
+            aria-label="Wallpaper settings"
+            default-value="screen"
+          >
+            <ui-segmented-control-item value="screen"
+              >Screen</ui-segmented-control-item
+            >
+            <ui-segmented-control-item value="framing"
+              >Framing</ui-segmented-control-item
+            >
+            <ui-segmented-control-item value="color"
+              >Color</ui-segmented-control-item
+            >
+          </ui-segmented-control>
+          <div id="screen">
+            <label class="row option"
+              >Size
+              <select id="screen-size">
+                <option value="3840x2160">Desktop · 4K</option>
+                <option value="5120x2880">Desktop · 5K</option>
+                <option value="2560x1440">Desktop · QHD</option>
+                <option value="3440x1440">Ultrawide</option>
+                <option value="3456x2234">Laptop</option>
+                <option value="2732x2048">Tablet</option>
+                <option value="1290x2796">Phone</option>
+                <option value="custom">Custom</option>
+              </select>
+            </label>
+            <div class="row option" id="custom-size" hidden>
+              <input
+                id="wall-width"
+                type="number"
+                aria-label="Width in pixels"
+                min="320"
+                max="7680"
+                value="3840"
+              />
+              ×
+              <input
+                id="wall-height"
+                type="number"
+                aria-label="Height in pixels"
+                min="320"
+                max="7680"
+                value="2160"
+              />
+            </div>
+          </div>
+          <div id="framing" hidden></div>
+          <div id="color" hidden>
+            <label class="row option"
+              >Background
+              <select id="wall-background">
+                <option value="theme">Theme</option>
+                <option value="solid">Solid</option>
+                <option value="gradient">Gradient</option>
+              </select>
+            </label>
+            <input
+              type="color"
+              id="wall-color"
+              aria-label="Background color"
+              value="#262356"
+              hidden
+            />
+          </div>
+          <button id="wall-reset">Reset adjustments</button>
+        </div>
       </div>
-      <div id="shape">
-        <ui-segmented-control aria-label="Shape" default-value="portrait"
-          ><ui-segmented-control-item value="portrait"
-            >Portrait</ui-segmented-control-item
-          ><ui-segmented-control-item value="square"
-            >Square</ui-segmented-control-item
-          ><ui-segmented-control-item value="landscape"
-            >Landscape</ui-segmented-control-item
-          ></ui-segmented-control
-        >
-      </div>
-      <div id="video-settings">
-        <div id="length">
-          <div class="label">Duration</div>
-          <ui-segmented-control aria-label="Length" default-value="44"
-            ><ui-segmented-control-item value="44"
-              >44s</ui-segmented-control-item
-            ><ui-segmented-control-item value="22"
-              >22s</ui-segmented-control-item
-            ><ui-segmented-control-item value="11"
-              >11s</ui-segmented-control-item
+      <div id="media-settings">
+        <div class="row label">
+          <span>Aspect ratio</span><small id="resolution"></small>
+        </div>
+        <div id="shape">
+          <ui-segmented-control aria-label="Shape" default-value="portrait"
+            ><ui-segmented-control-item value="portrait"
+              >Portrait</ui-segmented-control-item
+            ><ui-segmented-control-item value="square"
+              >Square</ui-segmented-control-item
+            ><ui-segmented-control-item value="landscape"
+              >Landscape</ui-segmented-control-item
             ></ui-segmented-control
           >
         </div>
-        <label class="row option">Soundtrack<select id="music"></select></label>
-        <div class="row option cards">
-          <label><input id="intro" type="checkbox" />Intro</label>
-          <label><input id="outro" type="checkbox" />Outro</label>
-          <small>1.5s each</small>
+        <div id="video-settings">
+          <div id="length">
+            <div class="label">Duration</div>
+            <ui-segmented-control aria-label="Length" default-value="44"
+              ><ui-segmented-control-item value="44"
+                >44s</ui-segmented-control-item
+              ><ui-segmented-control-item value="22"
+                >22s</ui-segmented-control-item
+              ><ui-segmented-control-item value="11"
+                >11s</ui-segmented-control-item
+              ></ui-segmented-control
+            >
+          </div>
+          <label class="row option"
+            >Soundtrack<select id="music"></select
+          ></label>
+          <div class="row option cards">
+            <label><input id="intro" type="checkbox" />Intro</label>
+            <label><input id="outro" type="checkbox" />Outro</label>
+            <small>1.5s each</small>
+          </div>
+          <input
+            class="caption"
+            id="opening"
+            aria-label="Intro title"
+            maxlength="80"
+            placeholder="Repository name"
+            hidden
+          />
+          <input
+            class="caption"
+            id="closing"
+            aria-label="Outro title"
+            maxlength="80"
+            placeholder="Final commit count"
+            hidden
+          />
         </div>
-        <input
-          class="caption"
-          id="opening"
-          aria-label="Intro title"
-          maxlength="80"
-          placeholder="Repository name"
-          hidden
-        />
-        <input
-          class="caption"
-          id="closing"
-          aria-label="Outro title"
-          maxlength="80"
-          placeholder="Final commit count"
-          hidden
-        />
+        <label class="option"
+          ><input type="checkbox" id="labels" checked />Show title and
+          stats</label
+        >
       </div>
-      <label class="option"
-        ><input type="checkbox" id="labels" checked />Show title and
-        stats</label
-      >
       <button id="download">Save MP4</button>
     </dialog>
     <script type="module" src="app.js"></script>

@@ -138,6 +138,7 @@ test("merged additions, removed paths, extension mode and safe static output", a
     "rhythm.js",
     "score.js",
     "sonnet.js",
+    "wallpaper.js",
     "Inter.woff2",
     "Inter-OFL.txt",
   ])
@@ -166,4 +167,21 @@ test("MP4 refuses overwrites before launching Chrome", (t) => {
     /already exists/,
   );
   assert.equal(readFileSync(file, "utf8"), "original");
+});
+
+test("invalid wallpaper requests fail before opening Chrome", () => {
+  for (const [args, message] of [
+    [["--wallpaper", "test.png", "--size", "7680x4320"], /Invalid --size/],
+    [["--wallpaper", "test.png", "--zoom", "300"], /for --zoom/],
+    [["--wallpaper", "test.png", "--background", "red"], /for --background/],
+    [["--wallpaper", "test.png", "--png", "still.png"], /Choose one/],
+    [["--moment", "50"], /require --wallpaper/],
+  ])
+    assert.throws(
+      () =>
+        execFileSync(process.execPath, ["cli/run.js", ...args], {
+          stdio: "pipe",
+        }),
+      message,
+    );
 });

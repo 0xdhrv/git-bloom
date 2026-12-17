@@ -8,6 +8,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { preview } from "./preview.js";
 import { history } from "./history.js";
 import { isometric } from "./isometric.js";
+import { dimensions, ranges } from "../dist/wallpaper.js";
 import { styles } from "../dist/score.js";
 import { themes } from "../dist/themes.js";
 const assets = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -28,6 +29,16 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --font FILE          Copy your licensed WOFF2 webfont into the output
   --mp4 FILE           Export a movie with Chrome
   --png FILE           Export a still of the completed graph
+  --wallpaper FILE     Export a label-free PNG (default 3840x2160)
+  --size WIDTHxHEIGHT  Wallpaper pixels, up to 16 MP
+  --background COLOR   Solid #RRGGBB or gradient:#RRGGBB fading to theme
+  --zoom N             Scale in percent (40–240)
+  --horizontal N       Horizontal offset in percent (-50 to 50)
+  --vertical N         Vertical offset in percent (-50 to 50)
+  --rotate N           Graph rotation in degrees (-180 to 180)
+  --hue N              Hue shift in degrees (-180 to 180)
+  --glow N             Glow strength (0–100)
+  --moment N           History position in percent (1–100)
   --shape NAME         portrait, square or landscape
   --duration N         44 (default), 22 or 11 seconds
   --sound NAME         classic, sonnet, lofi or ambient
@@ -93,6 +104,12 @@ async function main() {
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
       png: { type: "string" },
+      wallpaper: { type: "string" },
+      size: { type: "string" },
+      background: { type: "string" },
+      ...Object.fromEntries(
+        Object.keys(ranges).map((key) => [key, { type: "string" }]),
+      ),
       shape: { type: "string", default: "portrait" },
       duration: { type: "string", default: "44" },
       mp4: { type: "string" },
@@ -160,9 +177,37 @@ async function main() {
   )
     throw Error("Use 1–80 characters for each title card.");
   const repo = resolve(positionals[0] ?? ".");
-  if (v.mp4 !== undefined && v.png !== undefined)
-    throw Error("Choose one of --mp4 or --png.");
-  const target = v.mp4 ?? v.png;
+  if ([v.mp4, v.png, v.wallpaper].filter((x) => x !== undefined).length > 1)
+    throw Error("Choose one of --mp4, --png or --wallpaper.");
+  const target = v.mp4 ?? v.png ?? v.wallpaper;
+  if (v.wallpaper !== undefined) {
+    if (tokens.some((t) => t.kind === "option" && t.name === "shape"))
+      throw Error("Use --size instead of --shape for wallpaper.");
+    if (!dimensions(v.size ?? "3840x2160"))
+      throw Error(
+        "Invalid --size. Use WIDTHxHEIGHT, 320–7680 pixels per side, up to 16 MP.",
+      );
+    if (
+      v.background !== undefined &&
+      !/^(gradient:)?#[a-fA-F0-9]{6}$/.test(v.background)
+    )
+      throw Error("Use #RRGGBB or gradient:#RRGGBB for --background.");
+    for (const [key, [, min, max]] of Object.entries(ranges)) {
+      if (
+        v[key] !== undefined &&
+        (!/^-?\d+$/.test(v[key]) || +v[key] < min || +v[key] > max)
+      )
+        throw Error(
+          "Use an integer from " + min + " to " + max + " for --" + key + ".",
+        );
+    }
+  } else if (
+    ["size", "background", ...Object.keys(ranges)].some(
+      (key) => v[key] !== undefined,
+    )
+  ) {
+    throw Error("Wallpaper settings require --wallpaper.");
+  }
   if (
     target !== undefined &&
     !(v.mp4 !== undefined ? /\.mp4$/i : /\.png$/i).test(target)
@@ -185,6 +230,7 @@ async function main() {
           "out",
           "mp4",
           "png",
+          "wallpaper",
           "font",
           "shape",
           "sound",
@@ -268,6 +314,7 @@ async function main() {
     "rhythm.js",
     "score.js",
     "sonnet.js",
+    "wallpaper.js",
     "fractals.js",
   ])
     copyFileSync(join(assets, name), join(out, name));
@@ -320,6 +367,7 @@ async function main() {
     ...summary,
     out: temp ? undefined : out,
     png: v.png && resolve(v.png),
+    wallpaper: v.wallpaper && resolve(v.wallpaper),
     mp4: v.mp4 && resolve(v.mp4),
     url: v.serve ? server.url : undefined,
   };
@@ -327,7 +375,7 @@ async function main() {
   console.log(
     v.json
       ? JSON.stringify(result)
-      : [result.out, result.mp4, result.png, result.url]
+      : [result.out, result.mp4, result.png, result.wallpaper, result.url]
           .filter(Boolean)
           .join("\n"),
   );

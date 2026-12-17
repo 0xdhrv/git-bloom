@@ -647,3 +647,83 @@ dialog ui-segmented-control-item {
     animation: none;
   }
 }
+
+dialog:has(#wall-settings:not([hidden])) {
+  width: min(740px, 100vw - 20px);
+}
+#wall-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 40%);
+  gap: 18px;
+  margin-top: 12px;
+}
+.wall-stage {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#wall-preview {
+  position: static;
+  mask-image: none;
+  max-width: 100%;
+  max-height: min(340px, 54dvh);
+  height: auto;
+  width: auto;
+  cursor: default;
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-panel);
+}
+.wall-tools {
+  max-height: max(165px, calc(100dvh - 222px));
+  overflow: auto;
+  padding: 0 6px;
+}
+.wall-tools select,
+.wall-tools input[type="number"] {
+  background: var(--surface-hover);
+  border: none;
+  border-radius: var(--radius-control);
+  padding: 7px;
+  min-width: 0;
+}
+#wall-color {
+  width: 100%;
+  cursor: pointer;
+}
+.wall-slider {
+  display: grid;
+  grid-template-columns: 74px 1fr 40px;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+.wall-slider small {
+  text-align: right;
+}
+.wall-slider input {
+  min-width: 0;
+  height: 38px;
+  cursor: pointer;
+  background: linear-gradient(var(--track), var(--track)) center / 100% 3px
+    no-repeat;
+}
+#wall-reset {
+  width: auto;
+  white-space: nowrap;
+  color: var(--content-player-muted);
+  font-size: 13px;
+}
+@media (max-width: 590px) {
+  #wall-settings {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  #wall-preview {
+    max-height: clamp(76px, calc(100dvh - 424px), 26dvh);
+  }
+  .wall-tools {
+    max-height: none;
+  }
+}

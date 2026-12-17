@@ -1,3 +1,4 @@
+import { wallpaperEditor } from "./wallpaper.js";
 import { fractal } from "./fractals.js";
 import { scene, sizes } from "./movie.js";
 import { score, styles } from "./score.js";
@@ -509,15 +510,39 @@ outro.onchange = () => ($("#closing").hidden = !outro.checked);
 $("#opening").placeholder = source.title || "Repository name";
 $("#closing").placeholder = commitLabel(total) + " commits";
 const settings = { format: "mp4", shape: "portrait", length: "44" };
+const wallPanel = $("#wall-settings");
+const wallpaper = wallpaperEditor(wallPanel, $("#download"), draw);
+let resumeWall = false;
+function updateExport() {
+  const wall = settings.format === "wallpaper";
+  wallPanel.hidden = !wall;
+  $("#media-settings").hidden = wall;
+  $("#video-settings").hidden = settings.format !== "mp4";
+  $("#resolution").textContent = sizes[settings.shape].join(" × ");
+  $("#download").disabled = false;
+  $("#download").textContent = wall
+    ? "Save wallpaper"
+    : "Save " + settings.format.toUpperCase();
+  if (wall) {
+    resumeWall = playing;
+    setPlaying(false);
+    wallpaper.open({
+      theme: selectedTheme,
+      rotation,
+      frame,
+      bg: getComputedStyle(document.body).backgroundColor,
+    });
+  } else if (resumeWall) {
+    resumeWall = false;
+    setPlaying(true);
+  }
+}
 for (const key of Object.keys(settings)) {
   $("#" + key + " ui-segmented-control").addEventListener(
     "valuechange",
     (e) => {
       settings[key] = e.detail.value;
-      const png = settings.format === "png";
-      $("#video-settings").hidden = png;
-      $("#resolution").textContent = sizes[settings.shape].join(" × ");
-      $("#download").textContent = png ? "Save PNG" : "Save MP4";
+      updateExport();
     },
   );
 }
@@ -528,11 +553,42 @@ save.onclick = () => {
     return;
   }
   music.value = muted ? "none" : style.value;
-  $("#resolution").textContent = sizes[settings.shape].join(" × ");
   dialog.showModal();
+  updateExport();
 };
+dialog.onclose = () => {
+  if (resumeWall && !document.hidden) setPlaying(true);
+  resumeWall = false;
+};
+function downloadBlob(blob, name) {
+  const link = document.createElement("a");
+  link.download = name;
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
 $("#dismiss").onclick = () => dialog.close();
 $("#download").onclick = async () => {
+  if (settings.format === "wallpaper") {
+    const button = $("#download");
+    button.disabled = true;
+    button.textContent = "Rendering wallpaper…";
+    status.removeAttribute("data-error");
+    status.textContent = "";
+    try {
+      const blob = await wallpaper.export();
+      if (dialog.open)
+        downloadBlob(blob, "git-bloom-" + selectedTheme + "-wallpaper.png");
+    } catch (error) {
+      status.setAttribute("data-error", "");
+      status.textContent = error.message;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Save wallpaper";
+      dialog.close();
+    }
+    return;
+  }
   dialog.close();
   const { format, shape, length } = settings;
   const track = music.value;
@@ -662,11 +718,7 @@ $("#download").onclick = async () => {
           );
     controller.signal.throwIfAborted();
     status.textContent = "";
-    const link = document.createElement("a");
-    link.download = "git-bloom-" + theme + "." + format;
-    link.href = URL.createObjectURL(movie);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    downloadBlob(movie, "git-bloom-" + theme + "." + format);
   } catch (e) {
     if (!controller.signal.aborted) status.setAttribute("data-error", "");
     status.textContent = controller.signal.aborted ? "" : e.message;

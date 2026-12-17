@@ -1,4 +1,5 @@
 import { themes } from "../web/themes.js";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -68,7 +69,21 @@ try {
   await player.locator("#opening").fill("First commit");
   await player.locator('#format [value="png"]').click();
   await player.locator("#video-settings").waitFor({ state: "hidden" });
-  await player.locator("#dismiss").click();
+  await player.locator('#format [value="wallpaper"]').click();
+  await player.locator("#screen-size").selectOption("custom");
+  await player.locator("#wall-width").fill("9000");
+  assert.ok(await player.locator("#download").isDisabled());
+  await player.locator("#wall-width").fill("800");
+  await player.locator("#wall-height").fill("600");
+  await player.locator('#wall-settings [value="framing"]').click();
+  await player.locator("#horizontal").fill("20");
+  await player.locator('#wall-settings [value="color"]').click();
+  await player.locator("#wall-background").selectOption("solid");
+  await player.locator("#wall-color").fill("#112233");
+  const download = page.waitForEvent("download");
+  await player.locator("#download").click();
+  const png = readFileSync(await (await download).path());
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [800, 600]);
   await page.locator("summary").first().click();
   await page.locator('details [value="mp4"]').click();
   assert.match(

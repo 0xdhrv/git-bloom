@@ -117,3 +117,11 @@ test("the terminal guide covers every CLI theme in playback order", () => {
     assert.equal(frame.toString("ascii", 8, 12), "WEBP");
   }
 });
+
+test("wallpaper dimensions support 5K and reject oversized canvases", async () => {
+  const { dimensions } = await import("../dist/wallpaper.js");
+  assert.deepEqual(dimensions("5120x2880"), [5120, 2880]);
+  assert.deepEqual(dimensions("1290x2796"), [1290, 2796]);
+  for (const value of ["1x1", "3840x", "1920x1080px", "8192x1000", "5000x5000"])
+    assert.equal(dimensions(value), null);
+});

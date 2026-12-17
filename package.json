@@ -1,6 +1,6 @@
 {
   "name": "git-bloom",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Animate Git history in your terminal or browser and export asciicast recordings, websites, MP4 videos, or PNG images.",
   "author": "Dhruv Suthar",
   "license": "MIT",

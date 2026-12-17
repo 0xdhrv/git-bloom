@@ -29,3 +29,24 @@ for (const [source, target] of [
 ]) {
   await copyFile("node_modules/" + source, "dist/" + target);
 }
+
+// Ship only the terminal primitives we use. Keep the SDK out of the web app.
+await build({
+  stdin: {
+    contents: `export {
+      bindTerminal, colorDepthOf, createCanvas, createCells, createRenderer,
+      createStyles, drawCanvas, truncate, widthOf, write
+    } from "tui";`,
+    resolveDir: process.cwd(),
+  },
+  platform: "node",
+  target: "node20",
+  format: "esm",
+  bundle: true,
+  minify: true,
+  banner: {
+    js: "// Generated subset of vercel-labs/tui. See tui-LICENSE.txt.",
+  },
+  outfile: "cli/tui-sdk.js",
+});
+await copyFile("node_modules/tui/LICENSE", "cli/tui-LICENSE.txt");

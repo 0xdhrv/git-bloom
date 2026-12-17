@@ -1,7 +1,7 @@
 {
   "name": "git-bloom",
   "version": "0.0.2",
-  "description": "Visualize Git history as an interactive site, MP4 animation, or PNG.",
+  "description": "Animate Git history in your terminal or browser and export asciicast recordings, websites, MP4 videos, or PNG images.",
   "author": "Dhruv Suthar",
   "license": "MIT",
   "homepage": "https://git-bloom.dhrv.pw/",
@@ -61,6 +61,7 @@
     "postcss": "8.5.35",
     "torph": "0.2.0",
     "tsx": "4.23.16",
+    "tui": "0.5.2",
     "typescript": "7.0.2",
     "yaml": "2.9.1"
   },

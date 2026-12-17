@@ -16,3 +16,5 @@ dist/
 !.env.example
 .npmrc
 npm-debug.log*
+/cli/tui-sdk.js
+/cli/tui-LICENSE.txt

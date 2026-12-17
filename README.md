@@ -30,10 +30,10 @@ choose **Generate**. Press play to watch the first commit grow into the project 
 
 - **14 browser styles** including Classic, Pixels, a branching tree and a fractal fern.
 - **Eight terminal themes** with isometric views, keyboard controls and asciicast recording.
-- **Three soundtracks** with piano chords, lo-fi beats or ambient swells.
+- **Four soundtracks** with piano chords, a chamber ensemble, lo-fi beats or ambient swells.
 - **Interactive playback** with rotation, a timeline and an activity graph.
 - **Local history** from a Git checkout or a file of up to five million timestamps.
-- **Exports** as an interactive site, an MP4 with title cards or a PNG.
+- **Exports** as an interactive site, an MP4 with title cards, a PNG or a custom wallpaper.
 
 ## Usage
 
@@ -87,9 +87,14 @@ Classic | Fern | Crystal
 [Browse all 14 themes](https://git-bloom.dhrv.pw/examples) or switch styles during playback.
 The animation follows both elapsed time and commit order. Busy stretches add more notes.
 
-[Listen to Classic, Lo-fi and Ambient](https://git-bloom.dhrv.pw/sound). Commit IDs and
+[Listen to Classic, Sonnet, Lo-fi and Ambient](https://git-bloom.dhrv.pw/sound). Commit IDs and
 messages influence the music and fractal shapes. The same history and settings give you
 the same result. Timestamp files use dates alone. The player remembers your sound choice.
+
+**Sonnet** sets a recurring melody in a minor key drawn from your history.
+The flute introduces it over harp and bowed strings. The violin answers with
+the pitch pattern reversed. Try `--sound sonnet --duration 44` for the complete
+arrangement. The instruments are synthesized locally at 48 kHz in stereo.
 
 ## CLI
 
@@ -148,6 +153,28 @@ The recording includes the visible title, dates and counts. Use `--title` to
 rename the project or `--no-labels` to hide these details. Add `--json` for a
 machine-readable export summary. Neither mode creates a website or requires Chrome.
 
+## Static wallpapers
+
+Choose a theme, then open **Export → Wallpaper**. Choose a display size and a moment
+in the timeline. Use **Framing** to leave space for icons or a phone clock. Use
+**Color** to adjust the background, hue and glow. The preview updates as you edit.
+The saved PNG has no labels.
+
+Run these commands in a Git checkout with Node.js 20+, npm and Chrome.
+
+```sh
+npx git-bloom . --theme crystal --wallpaper desktop.png --size 3840x2160 \
+  --background 'gradient:#271958' --horizontal 17 --glow 85 --zoom 132 --rotate 17
+npx git-bloom . --theme canopy --wallpaper phone.png --size 1290x2796 \
+  --vertical 11 --background 'gradient:#173556' --zoom 100 --glow 75
+```
+
+The default is 4K. Each side can be 320–7680 pixels with a maximum of 16,777,216
+pixels. Use `--moment` (1–100%), `--zoom` (40–240%), `--horizontal` and
+`--vertical` (−50 to 50%), `--rotate` and `--hue` (−180 to 180 degrees), or
+`--glow` (0–100%). Pass integers without units. Quote hex colors such as
+`'#112233'` for a solid background or `'gradient:#112233'` for a fade into the theme.
+
 ## Export
 
 ```sh
@@ -164,7 +191,7 @@ Add `--out site` to keep the interactive site too.
 | --- | --- |
 | `--shape` | `portrait` (720 × 1280), `square` (1080 × 1080) or `landscape` (1280 × 720) |
 | `--duration` | 11, 22 or 44 seconds at 30 fps. Defaults to 44. |
-| `--sound` | `classic`, `lofi` or `ambient`. Use `--silent` to skip music. |
+| `--sound` | `classic`, `sonnet`, `lofi` or `ambient`. Use `--silent` to skip music. |
 | `--intro`, `--outro` | Up to 80 characters each. Each card uses 1.5 seconds of the selected duration. |
 | `--no-labels` | Hide the title, date and counts. |
 
@@ -214,7 +241,7 @@ and deploys [git-bloom.dhrv.pw](https://git-bloom.dhrv.pw/) directly from the li
 repository. Manage the production branch and build settings in Cloudflare.
 
 To publish a new version, update `package.json` and `package-lock.json` together.
-Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.3`.
+Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.4`.
 
 The [release workflow](.github/workflows/publish.yml) checks the tag, builds the package,
 runs the tests and publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers/).

@@ -120,6 +120,23 @@
     output folder for each run. Shallow checkouts include only local commits.
   </p>
 
+  <h2 id="wallpaper">Make a static wallpaper</h2>
+  <p>
+    Choose a theme in <a href="/">Create</a>, then open Export and select
+    Wallpaper. Under Screen, pick a display size and a moment in the history.
+    Desktop defaults to 4K. The 5K, ultrawide, laptop, tablet and phone presets
+    are ready to use. Custom sizes support up to 16,777,216 pixels.
+  </p>
+  <p>
+    Under Framing, adjust the scale, position and rotation. Move the graph down
+    to leave room for a lock screen clock. Under Color, set the background,
+    shift the hue or soften the light with glow. Save wallpaper downloads a
+    full-resolution PNG without labels.
+  </p>
+  <p>Run this command in a local Git checkout with Chrome installed.</p>
+  <pre>npx git-bloom . --theme crystal --wallpaper desktop.png --size 3840x2160 \
+  --horizontal 17 --background 'gradient:#271958' --glow 85</pre>
+
   <h2>Export an image or video</h2>
   <p>
     Choose a theme, rotate the graph and select Export. PNG saves the current
@@ -130,7 +147,12 @@
 npx git-bloom . --theme fern --sound lofi --duration 22 \
   --intro "First commit" --outro "Today" --mp4 fern.mp4</pre
   >
-  <p>CLI exports of MP4 and PNG files require Chrome.</p>
+  <p>
+    To hear a chamber arrangement based on your commits, select Sonnet in
+    Soundtrack or add <code>--sound sonnet</code> to a video command.
+    <a href="/sound">Listen to all four soundtracks</a>.
+    CLI exports of MP4, PNG and wallpaper files require Chrome.
+  </p>
 </article>
 <details>
   <summary>More CLI options</summary>

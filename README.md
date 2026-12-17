@@ -166,7 +166,9 @@ Edit page content in `pages/`, the browser app in `web/`, the UI and encoder ent
 <details>
   <summary>Releases and deployment</summary>
 
-Pull requests and pushes to `main` run checks in GitHub Actions. After a successful push to `main`, the deploy job publishes the site to `git-bloom.dhrv.pw`. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as GitHub Actions secrets for the site.
+GitHub Actions runs checks on pull requests and pushes to `main`. Cloudflare builds
+and deploys [git-bloom.dhrv.pw](https://git-bloom.dhrv.pw/) directly from the linked
+repository. Manage the production branch and build settings in Cloudflare.
 
 For npm, configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `0xdhrv/git-bloom` with workflow `publish.yml` and direct publishing enabled. If npm requires an existing package to configure trust, publish the first version once from an authenticated checkout with `npm publish --access public`. Use a new version for the next release.
 

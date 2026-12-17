@@ -7,23 +7,29 @@ import { fileURLToPath } from "node:url";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { preview } from "./preview.js";
 import { history } from "./history.js";
+import { isometric } from "./isometric.js";
 import { styles } from "../dist/score.js";
 import { themes } from "../dist/themes.js";
 const assets = fileURLToPath(new URL("../dist/", import.meta.url));
 const help = `git-bloom [repository] [options]
-Generate an interactive static site from a local Git repository (default .).
+Visualize a local Git repository (default .) as a site, terminal animation or media file.
 
+  --tui                Play in the terminal (Space, arrows, T, I, R, Q)
+  --cast FILE          Save a silent 80×24 asciinema .cast recording
+                       Terminal themes: classic, sunflower, rings, galaxy, helix
+                       Isometric themes: ${isometric.join(", ")}
+  --angle N            Isometric camera angle: 0, 90, 180 or 270
   --ui                 Run the browser app locally without a checkout
   -o, --out DIR        New output directory (default git-bloom-site)
   --ref REV            Revision to visualize (default HEAD)
   --mode files|extensions   Count files or Raycast extension manifests
-  --theme NAME         ${Object.keys(themes).join(", ")}
+  --theme NAME         Web and media: ${Object.keys(themes).join(", ")}
   --title TEXT         Heading (default repository folder name)
   --font FILE          Copy your licensed WOFF2 webfont into the output
   --mp4 FILE           Export a movie with Chrome
   --png FILE           Export a still of the completed graph
   --shape NAME         portrait, square or landscape
-  --duration N         44, 22 or 11 seconds
+  --duration N         44 (default), 22 or 11 seconds
   --sound NAME         classic, lofi or ambient
   --intro TEXT         Opening title for 1.5 seconds
   --outro TEXT         Closing title for 1.5 seconds
@@ -35,10 +41,42 @@ Generate an interactive static site from a local Git repository (default .).
   -v, --version        Show package version
 
 Examples
+  git-bloom . --tui
+  git-bloom . --cast history.cast --theme rings --duration 11
   git-bloom . -o ./history --serve
   git-bloom . --theme loops --mp4 loops.mp4
   python3 -m http.server 8080 --bind 127.0.0.1 -d ./history`;
 let temp, server;
+async function withProgress(options, label, work) {
+  if (
+    options.json ||
+    !process.stdout.isTTY ||
+    !process.stderr.isTTY ||
+    process.env.TERM === "dumb" ||
+    process.env.CI ||
+    process.env.NO_COLOR
+  )
+    return work();
+  const frames = "⠁⠃⠇⡇⣇⣧⣷⣿⣾⣼⣸⢸⠸⠰⠠";
+  let index = 0;
+  function tick() {
+    if (process.stderr.columns > label.length + 4)
+      process.stderr.write(
+        "\r\x1b[38;5;202m" +
+          frames[index++ % frames.length] +
+          "\x1b[0m " +
+          label,
+      );
+  }
+  tick();
+  const timer = setInterval(tick, 75);
+  try {
+    return await work();
+  } finally {
+    clearInterval(timer);
+    process.stderr.write("\r\x1b[2K");
+  }
+}
 async function main() {
   const {
     values: v,
@@ -48,6 +86,9 @@ async function main() {
     allowPositionals: true,
     tokens: true,
     options: {
+      angle: { type: "string" },
+      tui: { type: "boolean" },
+      cast: { type: "string" },
       ui: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
@@ -96,7 +137,17 @@ async function main() {
     throw Error(
       "Expected one repository and --mode files or extensions. See --help.",
     );
-  if (!Object.hasOwn(themes, v.theme))
+  const inTerminal = v.tui || v.cast !== undefined;
+  if (
+    v.angle !== undefined &&
+    (!inTerminal ||
+      !isometric.includes(v.theme) ||
+      !["0", "90", "180", "270"].includes(v.angle))
+  )
+    throw Error(
+      "Use --angle 0, 90, 180 or 270 with an isometric terminal theme.",
+    );
+  if (!inTerminal && !Object.hasOwn(themes, v.theme))
     throw Error("Unknown theme. See --help.");
   if (v.sound !== undefined && !Object.hasOwn(styles, v.sound))
     throw Error("Unknown sound. See --help.");
@@ -124,6 +175,48 @@ async function main() {
     throw Error("Invalid shape or duration. See --help.");
   if (target && existsSync(target))
     throw Error("Export already exists. Pick another filename.");
+  const terminal = inTerminal ? await import("./terminal.js") : null;
+  if (terminal) {
+    const incompatible = tokens.find(
+      (t) =>
+        t.kind === "option" &&
+        [
+          "serve",
+          "out",
+          "mp4",
+          "png",
+          "font",
+          "shape",
+          "sound",
+          "intro",
+          "outro",
+        ].includes(t.name),
+    );
+    if (incompatible)
+      throw Error(
+        "Terminal mode does not support --" + incompatible.name + ".",
+      );
+    if (v.tui && (v.json || v.cast !== undefined))
+      throw Error(
+        "Use --tui for playback or --cast FILE for export. Only --cast supports --json.",
+      );
+    if (
+      v.tui &&
+      (!process.stdin.isTTY ||
+        !process.stdout.isTTY ||
+        process.env.TERM === "dumb")
+    )
+      throw Error(
+        "--tui requires an interactive terminal. Use --cast history.cast instead.",
+      );
+    if (v.cast !== undefined && !/\.cast$/i.test(v.cast))
+      throw Error("Use a .cast filename.");
+    if (v.cast && existsSync(v.cast))
+      throw Error("Export already exists. Pick another filename.");
+    const { views } = terminal;
+    if (!views.includes(v.theme))
+      throw Error("Terminal themes: " + views.join(", ") + ".");
+  }
   if (target && !v.out && !v.serve)
     temp = mkdtempSync(join(tmpdir(), "git-bloom-"));
   const out = temp ? join(temp, "site") : resolve(v.out ?? "git-bloom-site");
@@ -134,7 +227,25 @@ async function main() {
   const font = v.font ? readFileSync(v.font) : null;
   if (font && font.toString("ascii", 0, 4) !== "wOF2")
     throw Error("Expected a WOFF2 font.");
-  const { frames, branches, seed, ...summary } = history(repo, v.ref, v.mode);
+  const data = await withProgress(v, "Reading Git history…", () =>
+    history(repo, v.ref, v.mode),
+  );
+  const { frames, branches, seed, ...summary } = data;
+  if (summary.shallow && !v.json)
+    console.error(
+      "Shallow checkout detected. Only reachable local history is included.",
+    );
+  if (terminal) {
+    const { play, recordCast } = terminal;
+    const options = { ...v, title: v.title || basename(repo) };
+    if (v.tui) return play(data, options);
+    const cast = resolve(v.cast);
+    await withProgress(v, "Drawing terminal frames…", () =>
+      recordCast(cast, data, options),
+    );
+    console.log(v.json ? JSON.stringify({ ...summary, cast }) : cast);
+    return;
+  }
   const read = (name) => readFileSync(join(assets, name), "utf8");
   const write = (name, data) =>
     writeFileSync(join(out, name), data, { flag: "wx" });
@@ -196,14 +307,13 @@ async function main() {
       normalized: true,
     }),
   );
-  if (summary.shallow)
-    console.error(
-      "Shallow checkout detected. Only reachable local history is included.",
-    );
+
   if (v.serve || target) server = await preview(out, { font });
   if (target) {
     const { video } = await import("./video.js");
-    await video(server.url, resolve(target), v);
+    await withProgress(v, v.mp4 ? "Rendering MP4…" : "Rendering PNG…", () =>
+      video(server.url, resolve(target), v),
+    );
   }
   const result = {
     ...summary,

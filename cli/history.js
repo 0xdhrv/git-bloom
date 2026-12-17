@@ -1,29 +1,32 @@
 import { mix } from "../dist/rhythm.js";
 import { layout } from "../dist/layout.js";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
+import { promisify } from "node:util";
 
-export function history(repo, ref, mode) {
-  const git = (...args) =>
-    execFileSync("git", ["-C", repo, "--no-pager", ...args], {
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  const head = git(
-    "rev-parse",
-    "--verify",
-    "--end-of-options",
-    ref + "^{commit}",
+const execute = promisify(execFile);
+
+export async function history(repo, ref, mode) {
+  const git = async (...args) =>
+    (
+      await execute("git", ["-C", repo, "--no-pager", ...args], {
+        encoding: "utf8",
+        maxBuffer: 256 * 1024 * 1024,
+      })
+    ).stdout;
+  const head = (
+    await git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}")
   ).trim();
-  const commits = git(
-    "log",
-    "--no-show-signature",
-    "--no-notes",
-    "--topo-order",
-    "--reverse",
-    "--format=%ct %H %<(72,trunc)%s",
-    head,
+  const commits = (
+    await git(
+      "log",
+      "--no-show-signature",
+      "--no-notes",
+      "--topo-order",
+      "--reverse",
+      "--format=%ct %H %<(72,trunc)%s",
+      head,
+    )
   )
     .trim()
     .split("\n");
@@ -36,20 +39,24 @@ export function history(repo, ref, mode) {
     return +stamp;
   });
   const total = dates.length;
-  const changes = git(
-    "log",
-    "--no-show-signature",
-    "--reverse",
-    "--first-parent",
-    "--diff-merges=first-parent",
-    "--no-renames",
-    "--format=%x00@%H%x00",
-    "--name-status",
-    "-z",
-    "--diff-filter=AD",
-    head,
-    "--",
-    ...(mode === "extensions" ? [":(top,glob)extensions/*/package.json"] : []),
+  const changes = (
+    await git(
+      "log",
+      "--no-show-signature",
+      "--reverse",
+      "--first-parent",
+      "--diff-merges=first-parent",
+      "--no-renames",
+      "--format=%x00@%H%x00",
+      "--name-status",
+      "-z",
+      "--diff-filter=AD",
+      head,
+      "--",
+      ...(mode === "extensions"
+        ? [":(top,glob)extensions/*/package.json"]
+        : []),
+    )
   ).split("\0");
   const active = new Map(),
     events = [],
@@ -91,6 +98,7 @@ export function history(repo, ref, mode) {
     total,
     items: count[total],
     mode,
-    shallow: git("rev-parse", "--is-shallow-repository").trim() === "true",
+    shallow:
+      (await git("rev-parse", "--is-shallow-repository")).trim() === "true",
   };
 }

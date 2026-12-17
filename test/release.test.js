@@ -27,6 +27,11 @@ test("npm includes the executable, built app and skill without local files", () 
   const paths = new Set(pkg.files.map((file) => file.path));
   for (const file of [
     manifest.bin["git-bloom"],
+    "cli/terminal.js",
+    "cli/filaments.js",
+    "cli/isometric.js",
+    "cli/tui-sdk.js",
+    "cli/tui-LICENSE.txt",
     "LICENSE",
     "README.md",
     "dist/index.html",

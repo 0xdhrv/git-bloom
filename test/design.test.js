@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-test("design checks reject drift, isolate edits and prune only locally", (t) => {
+test("design checks reject drift and prune only locally", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "bloom-design-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   for (const folder of ["web", "pages", "src"]) mkdirSync(join(cwd, folder));
@@ -37,38 +37,34 @@ test("design checks reject drift, isolate edits and prune only locally", (t) => 
     "pages/new.html",
     '<ui-select class="extra" style="padding: 4px; color: #ff6900"></ui-select>',
   );
-  const run = (status, file, ci = false) => {
+  const run = (status, ci = false) => {
     const result = spawnSync(
       process.execPath,
       [
         "--import",
         import.meta.resolve("tsx"),
         resolve("scripts/ds-validate.ts"),
-        ...(file ? ["--hook"] : []),
       ],
       {
         cwd,
         encoding: "utf8",
         env: { ...process.env, CI: ci ? "true" : "" },
-        input: JSON.stringify({
-          tool_input: { file_path: file && join(cwd, file) },
-        }),
       },
     );
     assert.equal(result.status, status, result.stderr);
     return result.stderr;
   };
-  const edited = run(2, "pages/new.html");
+  const edited = run(1);
   assert.match(edited, /class ui-select/);
   assert.match(edited, /style ui-select/);
   assert.match(edited, /raw-color .*var\(--accent\)/);
-  assert.doesNotMatch(edited, /deprecated-token/);
+  assert.match(edited, /deprecated-token/);
   write("pages/new.html", '<ui-select style="width: 100%"></ui-select>');
   assert.match(run(1), /deprecated-token/);
   write("web/old.css", "");
-  assert.match(run(1, undefined, true), /stale-baseline/);
+  assert.match(run(1, true), /stale-baseline/);
   assert.equal(JSON.parse(readFileSync(join(cwd, baseline)))[key], 1);
-  run(0, "web/old.css");
+  run(0);
   assert.deepEqual(JSON.parse(readFileSync(join(cwd, baseline))), {});
   write("web/theme.css", "");
   assert.match(run(1), /theme-drift/);

@@ -129,16 +129,12 @@ Add `--out site` to keep the interactive site too.
 MP4 plays the full timeline. PNG captures the final graph in the CLI or the current frame
 in the browser. Browser video export needs WebCodecs H.264 support over HTTPS or localhost.
 
-## Codex skill
+## Agent skill
 
-From the Git Bloom checkout, link the [bundled skill](skills/git-bloom/SKILL.md) so it can find the CLI and its dependencies.
+Use the [Git Bloom skill](skills/git-bloom/SKILL.md) with an agent that supports
+local skills. Point it at the `skills/git-bloom` folder in this checkout.
 
-```sh
-mkdir -p ~/.codex/skills
-ln -s "$PWD/skills/git-bloom" ~/.codex/skills/git-bloom
-```
-
-In your project, try “Use $git-bloom to export an 11-second landscape MP4 of this repository with the orbit theme.”
+Try “Export an 11-second landscape MP4 of this repository with the Orbit theme.”
 
 ## Development
 

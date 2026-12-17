@@ -1,11 +1,5 @@
-import {
-  realpathSync,
-  readFileSync,
-  writeFileSync,
-  readdirSync,
-  existsSync,
-} from "node:fs";
-import { resolve, relative } from "node:path";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseFragment, type DefaultTreeAdapterMap } from "parse5";
 import postcss from "postcss";
@@ -13,41 +7,17 @@ import { oklch } from "culori";
 import type { ComponentMeta } from "./component.ts";
 import { design, themePath, renderTheme } from "./ds-theme.ts";
 
-const hook = process.argv.includes("--hook");
 const read = (path: string) => readFileSync(path, "utf8");
 const ui = (file: string) =>
   /^(web|pages|src)\/.*\.(css|html|[cm]?[jt]s)$/.test(file) &&
   !file.endsWith(".meta.ts");
-const edited = new Set<string>();
-if (hook) {
-  const event = JSON.parse(readFileSync(0, "utf8"));
-  const input = event.tool_input;
-  const cwd = event.cwd ?? process.cwd();
-  const paths = input?.file_path
-    ? [input.file_path]
-    : Array.from(
-        String(input?.patch ?? input?.input ?? input ?? "").matchAll(
-          /^\*\*\* (?:Update|Add|Delete) File: (.+)$/gm,
-        ),
-        (m) => m[1],
-      );
-  for (const item of paths) {
-    const path = resolve(cwd, item);
-    const file = relative(
-      process.cwd(),
-      existsSync(path) ? realpathSync(path) : path,
-    );
-    if (ui(file)) edited.add(file);
-  }
-  if (!edited.size) process.exit(0);
-}
 const theme = renderTheme();
 if (!existsSync(themePath) || read(themePath) !== theme) {
   console.error(
     themePath +
       ":1 theme-drift Regenerate from DESIGN.md with npm run ds:theme.",
   );
-  process.exit(hook ? 2 : 1);
+  process.exit(1);
 }
 const list = (dir: string) =>
   readdirSync(dir, { recursive: true, encoding: "utf8" }).map(
@@ -263,14 +233,11 @@ function check(file: string) {
     });
   }
 }
-const files = hook
-  ? [...edited]
-  : ["web", "pages", "src"].flatMap(list).filter(ui).sort();
+const files = ["web", "pages", "src"].flatMap(list).filter(ui).sort();
 for (const file of files)
   if (file !== themePath && existsSync(file)) check(file);
 for (const [key, count] of Object.entries(baseline)) {
   const [file, rule, text] = JSON.parse(key);
-  if (hook && !edited.has(file)) continue;
   const actual = counts[key] ?? 0;
   if (actual < count) {
     if (process.env.CI)
@@ -288,7 +255,7 @@ for (const [key, count] of Object.entries(baseline)) {
 }
 if (errors.length) {
   console.error(errors.join("\n"));
-  process.exit(hook ? 2 : 1);
+  process.exit(1);
 }
 if (!process.env.CI) {
   const output = JSON.stringify(baseline, null, 2) + "\n";

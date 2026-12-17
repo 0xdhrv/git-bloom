@@ -2,11 +2,15 @@
   <br />
   <img src="./assets/git-bloom.svg" alt="Git Bloom’s orange flower opening above two leaves" width="96" height="96" />
   <h1>Git Bloom</h1>
-  <p>Turn your Git history into an animation with a soundtrack made from your commits.</p>
+  <p>Visualize Git history in your browser or terminal, with animations and music generated from your commits.</p>
   <p>
     <a href="https://git-bloom.dhrv.pw/">Create</a>
     ·
     <a href="https://git-bloom.dhrv.pw/docs">Documentation</a>
+    ·
+    <a href="https://git-bloom.dhrv.pw/docs#terminal">Terminal CLI</a>
+    ·
+    <a href="https://www.npmjs.com/package/git-bloom">npm</a>
     ·
     <a href="https://git-bloom.dhrv.pw/sound">Sound</a>
     ·
@@ -24,7 +28,8 @@
 [Open Git Bloom](https://git-bloom.dhrv.pw/), paste a public GitHub URL or `owner/repo`, and
 choose **Generate**. Press play to watch the first commit grow into the project you know today.
 
-- **14 visual styles** including Classic, Pixels, a branching tree and a fractal fern.
+- **14 browser styles** including Classic, Pixels, a branching tree and a fractal fern.
+- **Eight terminal themes** with isometric views, keyboard controls and asciicast recording.
 - **Three soundtracks** with piano chords, lo-fi beats or ambient swells.
 - **Interactive playback** with rotation, a timeline and an activity graph.
 - **Local history** from a Git checkout or a file of up to five million timestamps.

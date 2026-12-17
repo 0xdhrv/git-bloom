@@ -14,7 +14,13 @@
     "visualization",
     "history",
     "animation",
-    "cli"
+    "cli",
+    "git-history",
+    "git-visualization",
+    "generative-art",
+    "sonification",
+    "tui",
+    "asciinema"
   ],
   "type": "module",
   "dependencies": {

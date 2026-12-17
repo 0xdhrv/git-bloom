@@ -4,10 +4,13 @@
   <a href="#terminal">Jump to terminal playback</a>.
 </p>
 <article>
-  <h2>Public repositories</h2>
+  <h2 id="github">Public repositories</h2>
   <p>
-    In <a href="/">Create</a>, paste a GitHub URL or <code>owner/repo</code>
-    and choose Generate. Git Bloom reads the default branch and tells you when
+    In <a href="/">Create</a>, paste a GitHub HTTPS link, an SSH clone
+    link such as <code>git@github.com:0xdhrv/git-bloom.git</code> or
+    <code>ssh://git@github.com/0xdhrv/git-bloom.git</code>, or
+    <code>owner/repo</code> and choose Generate. Git Bloom uses the public
+    GitHub API without accessing your SSH keys. It reads the default branch and tells you when
     it samples the history, up to 1,200 commits.
   </p>
 
@@ -120,7 +123,7 @@
     output folder for each run. Shallow checkouts include only local commits.
   </p>
 
-  <h2 id="wallpaper">Make a static wallpaper</h2>
+  <h2 id="wallpaper">Make a static or live wallpaper</h2>
   <p>
     Choose a theme in <a href="/">Create</a>, then open Export and select
     Wallpaper. Under Screen, pick a display size and a moment in the history.
@@ -130,12 +133,27 @@
   <p>
     Under Framing, adjust the scale, position and rotation. Move the graph down
     to leave room for a lock screen clock. Under Color, set the background,
-    shift the hue or soften the light with glow. Save wallpaper downloads a
-    full-resolution PNG without labels.
+    shift the hue or soften the light with glow. Choose Static for a PNG or
+    Live for a silent MP4. Both hide the title and stats.
+  </p>
+  <p>
+    Live wallpapers animate the selected moment. Drift sways gently and Orbit
+    makes one full turn. Pick an 11, 22 or 44-second loop. Longer loops move
+    more slowly. You can pause the preview as you edit. Open the saved MP4 in a
+    wallpaper app with video looping enabled.
   </p>
   <p>Run this command in a local Git checkout with Chrome installed.</p>
   <pre>npx git-bloom . --theme crystal --wallpaper desktop.png --size 3840x2160 \
   --horizontal 17 --background 'gradient:#271958' --glow 85</pre>
+
+  <p>
+    For a live loop, change the wallpaper filename to end in .mp4.
+    Use even dimensions. The default is an 11-second Drift loop at 30 fps.
+    Use <code>--moment 75</code> to animate the graph three quarters of the way
+    through its history. If your device cannot encode 4K, try 1920 × 1080.
+  </p>
+  <pre>npx git-bloom . --theme canopy --wallpaper live.mp4 --size 1920x1080 \
+  --motion drift --duration 22 --zoom 110 --vertical 8</pre>
 
   <h2>Export an image or video</h2>
   <p>

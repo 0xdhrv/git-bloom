@@ -25,15 +25,15 @@
   <br />
 </div>
 
-[Open Git Bloom](https://git-bloom.dhrv.pw/), paste a public GitHub URL or `owner/repo`, and
-choose **Generate**. Press play to watch the first commit grow into the project you know today.
+[Open Git Bloom](https://git-bloom.dhrv.pw/), paste an HTTPS or SSH clone link for a public GitHub repository
+(such as `git@github.com:0xdhrv/git-bloom.git`) or `owner/repo`, and choose **Generate**. Press play to watch the first commit grow into the project you know today.
 
 - **14 browser styles** including Classic, Pixels, a branching tree and a fractal fern.
 - **Eight terminal themes** with isometric views, keyboard controls and asciicast recording.
 - **Four soundtracks** with piano chords, a chamber ensemble, lo-fi beats or ambient swells.
 - **Interactive playback** with rotation, a timeline and an activity graph.
 - **Local history** from a Git checkout or a file of up to five million timestamps.
-- **Exports** as an interactive site, an MP4 with title cards, a PNG or a custom wallpaper.
+- **Exports** as an interactive site, an MP4 with title cards, a PNG, or a [static or live wallpaper](#static-and-live-wallpapers).
 
 ## Usage
 
@@ -50,6 +50,11 @@ static site in `git-bloom-site`. Choose a fresh folder with `--out` on subsequen
 To work on Git Bloom itself, [run from source](#development).
 
 ## Browser
+
+Create accepts `owner/repo`, HTTPS links and GitHub SSH clone links such as
+`git@github.com:0xdhrv/git-bloom.git` and `ssh://git@github.com/0xdhrv/git-bloom.git`.
+It reads public history through the GitHub API without using SSH credentials.
+For private repositories, use a local checkout or import a timestamp file.
 
 The [playground](https://git-bloom.dhrv.pw/) starts with a synthetic history. Try dragging
 the graph to rotate it or scrubbing the timeline to find a busy stretch.
@@ -153,12 +158,18 @@ The recording includes the visible title, dates and counts. Use `--title` to
 rename the project or `--no-labels` to hide these details. Add `--json` for a
 machine-readable export summary. Neither mode creates a website or requires Chrome.
 
-## Static wallpapers
+## Static and live wallpapers
 
 Choose a theme, then open **Export → Wallpaper**. Choose a display size and a moment
 in the timeline. Use **Framing** to leave space for icons or a phone clock. Use
 **Color** to adjust the background, hue and glow. The preview updates as you edit.
-The saved PNG has no labels.
+Choose **Static · PNG** for a still or **Live · MP4** for a silent loop. Both are
+label-free and use the same controls across all 14 themes.
+
+Live mode keeps the selected history moment fixed. **Drift** gently sways around
+the current angle. **Orbit** makes one full turn. Choose 11, 22 or 44 seconds
+for the same movement at different speeds. Load the MP4 into a wallpaper player
+that supports repeating video and enable loop playback.
 
 Run these commands in a Git checkout with Node.js 20+, npm and Chrome.
 
@@ -168,6 +179,17 @@ npx git-bloom . --theme crystal --wallpaper desktop.png --size 3840x2160 \
 npx git-bloom . --theme canopy --wallpaper phone.png --size 1290x2796 \
   --vertical 11 --background 'gradient:#173556' --zoom 100 --glow 75
 ```
+
+To export a silent loop, give `--wallpaper` an MP4 filename.
+
+```sh
+npx git-bloom . --theme crystal --wallpaper live.mp4 --motion orbit --duration 22 \
+  --size 3840x2160 --horizontal 17 --background 'gradient:#271958' --glow 85
+```
+
+Live wallpaper defaults to Drift and 11 seconds at 30 fps. MP4 requires even
+dimensions. The encoder tries H.264 first, then HEVC and VP9 when available.
+If your wallpaper player cannot open a high-resolution export, try 1920x1080.
 
 The default is 4K. Each side can be 320–7680 pixels with a maximum of 16,777,216
 pixels. Use `--moment` (1–100%), `--zoom` (40–240%), `--horizontal` and
@@ -195,7 +217,7 @@ Add `--out site` to keep the interactive site too.
 | `--intro`, `--outro` | Up to 80 characters each. Each card uses 1.5 seconds of the selected duration. |
 | `--no-labels` | Hide the title, date and counts. |
 
-MP4 plays the full timeline. PNG captures the final graph in the CLI or the current frame
+`--mp4` plays the full timeline. PNG captures the final graph in the CLI or the current frame
 in the browser. Browser video export needs WebCodecs H.264 support over HTTPS or localhost.
 
 ## Agent skill
@@ -241,7 +263,7 @@ and deploys [git-bloom.dhrv.pw](https://git-bloom.dhrv.pw/) directly from the li
 repository. Manage the production branch and build settings in Cloudflare.
 
 To publish a new version, update `package.json` and `package-lock.json` together.
-Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.4`.
+Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.5`.
 
 The [release workflow](.github/workflows/publish.yml) checks the tag, builds the package,
 runs the tests and publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers/).

@@ -27,7 +27,7 @@ export const pages = {
 const path = (key) => (key === "home" ? "/" : "/" + key);
 
 const cardAlt = {
-  home: "Classic Git history visualization on the left of the Git Bloom logo and title",
+  home: "Classic Git Bloom tree to the right of the logo and title",
   docs: "Git Bloom guide from checkout to animation with the Crystal visualization",
   sound: "Git Bloom music from commits with a double helix",
   examples:

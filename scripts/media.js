@@ -61,15 +61,13 @@ try {
           paint(1200, 630);
           const home = key === "home";
           if (home) {
-            graph(300, 345, 645);
+            graph(900, 345, 645);
             const fade = ctx.createLinearGradient(0, 50, 0, 106);
             fade.addColorStop(0, ctx.fillStyle);
             fade.addColorStop(1, "transparent");
             ctx.fillStyle = fade;
-            ctx.fillRect(0, 0, 560, 106);
+            ctx.fillRect(640, 0, 560, 106);
           } else graph(895, 318, 820);
-          ctx.save();
-          if (home) ctx.translate(540, 0);
           const logo = document.querySelector(".brand img");
           await logo.decode();
           ctx.drawImage(logo, 64, 59, 66, 66);
@@ -85,7 +83,6 @@ try {
           ctx.letterSpacing = "0px";
           ctx.fillStyle = "#c3c1cb";
           ctx.fillText("git-bloom.dhrv.pw", 68, 553);
-          ctx.restore();
           output[key + ".png"] = canvas.toDataURL();
           if (key === "home") {
             paint(180, 180);

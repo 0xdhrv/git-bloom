@@ -106,6 +106,43 @@ The exported site includes timestamps, counts, geometry, a numeric seed and the 
 It leaves out commit messages, author identities and file paths. Review the timeline and
 title before sharing. The title defaults to your checkout folder name.
 
+## Terminal playback and recording
+
+Point the CLI at a Git checkout. Both commands
+run entirely in the terminal using [TUI SDK](https://tui-sdk.dev/).
+
+```sh
+npx git-bloom /path/to/repo --tui --theme city
+npx git-bloom /path/to/repo --cast history.cast --theme grove --angle 90 --duration 11
+asciinema play history.cast
+```
+
+Press **Space** to pause, resume or replay, **← / →** to seek, **T** to cycle
+through all eight themes, and **Q** to quit. Press **I** to cycle through the
+isometric views and **R** to rotate them a quarter turn. Set the starting angle
+with `--angle 0`, `90`, `180` or `270` when using an isometric theme.
+
+| Terminal theme | What changes as the repository grows |
+| --- | --- |
+| `classic` | A fan of glowing strands opens and sheds sparks. |
+| `sunflower` | Spiral seeds turn inside a breathing ring of petals. |
+| `rings` | Five tilted orbits carry files in opposite directions. |
+| `galaxy` | Starlight curls into three arms around a pulsing core. |
+| `helix` | Light travels along two rails joined by file rungs. |
+| `city` | Neon towers rise by the water under a striped sun. |
+| `terraces` | Waterfalls spill down shifting island terraces. |
+| `grove` | Pines sway among fireflies at sunset. |
+
+Each isometric plot groups sampled files using their path-derived geometry.
+Deleting a file reduces its plot’s height. Use a UTF-8 terminal at least 32
+columns wide and 12 rows tall. Try a 120 × 36 truecolor terminal for finer detail, soft glows and shaded landscapes. Set `NO_COLOR=1` for monochrome playback.
+
+`--cast` writes a silent 80 × 24 [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/)
+recording at 15 fps. Choose 11, 22 or 44 seconds. Only replay requires asciinema.
+The recording includes the visible title, dates and counts. Use `--title` to
+rename the project or `--no-labels` to hide these details. Add `--json` for a
+machine-readable export summary. Neither mode creates a website or requires Chrome.
+
 ## Export
 
 ```sh
@@ -138,7 +175,8 @@ Try “Export an 11-second landscape MP4 of this repository with the Orbit theme
 
 ## Development
 
-From the Git Bloom source folder, run the browser app or point the CLI at a local checkout.
+Use Node.js 24 for development. The build bundles the terminal SDK so the installed
+CLI continues to run on Node.js 20+.
 
 ```sh
 npm ci
@@ -171,7 +209,7 @@ and deploys [git-bloom.dhrv.pw](https://git-bloom.dhrv.pw/) directly from the li
 repository. Manage the production branch and build settings in Cloudflare.
 
 To publish a new version, update `package.json` and `package-lock.json` together.
-Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.2`.
+Publish a stable GitHub release from that commit with a matching tag, such as `v0.0.3`.
 
 The [release workflow](.github/workflows/publish.yml) checks the tag, builds the package,
 runs the tests and publishes to npm using [trusted publishing](https://docs.npmjs.com/trusted-publishers/).
@@ -185,4 +223,5 @@ Code is available under the [MIT License](LICENSE).
 
 [OpenMono](https://opencode.ai/font) and Inter use the SIL Open Font License.
 See [OpenMono’s license](web/OpenMono-OFL.txt) and the license files in the build.
-Bundled libraries and third-party marks retain their own terms.
+The terminal renderer bundles parts of [TUI SDK](https://github.com/vercel-labs/tui)
+under Apache-2.0. Bundled libraries and third-party marks retain their own terms.

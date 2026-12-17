@@ -678,3 +678,68 @@ details[open] summary::after {
     font-size: 12px;
   }
 }
+
+#terminal {
+  scroll-margin-top: 24px;
+}
+#views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border: 0;
+  padding: 0;
+  margin: 16px 0 8px;
+}
+#views legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+#views label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--content-secondary);
+  cursor: pointer;
+  font-size: 14px;
+}
+#views input {
+  pointer-events: none;
+  position: absolute;
+  opacity: 0;
+}
+#views input:checked + span,
+#views label:hover {
+  color: var(--accent-text);
+}
+#views input:checked + span {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+#views input:focus-visible + span {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 6px;
+}
+#terminal-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+kbd {
+  font: 13px OpenMono, monospace;
+  color: var(--content-primary);
+  background: var(--surface-sunken);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+@media (max-width: 560px) {
+  #views {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0 4px;
+    font-size: 13px;
+  }
+  #views label {
+    font-size: inherit;
+  }
+}

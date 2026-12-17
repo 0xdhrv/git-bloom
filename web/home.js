@@ -181,18 +181,3 @@ $("#repo").onsubmit = async (e) => {
     busy(false);
   }
 };
-for (const btn of document.querySelectorAll(".copy"))
-  btn.onclick = async () => {
-    const source =
-      btn.id === "agent" ? $("#prompt") : btn.previousElementSibling;
-    const original = btn.id === "agent" ? "Copy prompt" : "Copy";
-    try {
-      await navigator.clipboard.writeText(source.textContent);
-      btn.textContent = "Copied";
-    } catch {
-      window.getSelection().selectAllChildren(source);
-      btn.textContent = "Selected";
-    }
-    clearTimeout(btn.timer);
-    btn.timer = setTimeout(() => (btn.textContent = original), 1500);
-  };

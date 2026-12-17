@@ -1,5 +1,8 @@
 <h1>Using Git Bloom</h1>
-<p>Start with a GitHub URL, a local log or a Git checkout.</p>
+<p>
+  Start with a GitHub URL, a local log or a Git checkout.
+  <a href="#terminal">Jump to terminal playback</a>.
+</p>
 <article>
   <h2>Public repositories</h2>
   <p>
@@ -16,10 +19,100 @@
   </p>
   <pre>git log --format=%ct &gt; bloom.txt</pre>
 
-  <h2>Track files with the CLI</h2>
+  <h2 id="terminal">Play in the terminal</h2>
   <p>
-    With Node.js 20+, npm and Git installed, run this in your checkout. Open the
-    URL printed in your terminal.
+    Run Git Bloom in a local checkout with Node.js 20+, npm and Git. Choose a
+    theme to preview a frame and copy the command into your terminal. Playback
+    and recording work without Chrome.
+  </p>
+  <fieldset id="views">
+    <legend>Terminal theme</legend>
+    <label
+      ><input type="radio" name="view" value="classic" checked /><span
+        >Classic</span
+      ></label
+    >
+    <label
+      ><input type="radio" name="view" value="sunflower" /><span
+        >Sunflower</span
+      ></label
+    >
+    <label
+      ><input type="radio" name="view" value="rings" /><span>Rings</span></label
+    >
+    <label
+      ><input type="radio" name="view" value="galaxy" /><span
+        >Galaxy</span
+      ></label
+    >
+    <label
+      ><input type="radio" name="view" value="helix" /><span>Helix</span></label
+    >
+    <label
+      ><input type="radio" name="view" value="city" /><span>City</span></label
+    >
+    <label
+      ><input type="radio" name="view" value="terraces" /><span
+        >Terraces</span
+      ></label
+    >
+    <label
+      ><input type="radio" name="view" value="grove" /><span>Grove</span></label
+    >
+  </fieldset>
+  <img
+    id="terminal-frame"
+    src="/media/terminal-classic.webp"
+    width="640"
+    height="384"
+    alt="Classic terminal preview with glowing strands spreading into a fan"
+  />
+  <div class="snippet">
+    <code id="play-command">npx git-bloom . --tui --theme classic</code>
+    <button class="copy" aria-label="Copy playback command">Copy</button>
+  </div>
+  <p>
+    Press <kbd>Space</kbd> to pause, resume or replay. Use <kbd>←</kbd> and
+    <kbd>→</kbd> to seek, <kbd>T</kbd> to change themes and <kbd>Q</kbd> to
+    quit.
+  </p>
+  <p>
+    Press <kbd>I</kbd> to cycle through City, Terraces and Grove. In these
+    isometric views, <kbd>R</kbd> rotates the scene a quarter turn. Set the
+    starting angle with <code>--angle</code> and 0, 90, 180 or 270.
+  </p>
+  <p>
+    Use a UTF-8 terminal at least 32 columns wide and 12 rows tall. Try 120 × 36
+    with truecolor for finer detail or set <code>NO_COLOR=1</code>
+    for monochrome playback.
+  </p>
+
+  <h2 id="recording">Record a terminal animation</h2>
+  <p>
+    Save a silent 80 × 24 recording at 15 frames per second. Choose 11, 22 or 44
+    seconds with <code>--duration</code>. Use a new filename each time.
+  </p>
+  <div class="snippet">
+    <code id="cast-command"
+      >npx git-bloom . --cast history.cast --theme classic --duration 11</code
+    >
+    <button class="copy" aria-label="Copy recording command">Copy</button>
+  </div>
+  <p>
+    Add <code>--no-labels</code> to hide the title, dates and counts before
+    sharing. Use <code>--json</code> for a machine-readable export summary. To
+    replay the file, install <a href="https://asciinema.org/">asciinema</a> and
+    run
+  </p>
+  <div class="snippet">
+    <code>asciinema play history.cast</code>
+    <button class="copy" aria-label="Copy replay command">Copy</button>
+  </div>
+
+  <h2>Preview a local website</h2>
+  <p>
+    To track files in the browser, run this command in your checkout and open
+    the URL it prints.
   </p>
   <pre>npx git-bloom . --out bloom --serve</pre>
   <p>

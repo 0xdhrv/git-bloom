@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { views } from "../cli/terminal.js";
 import { scene } from "../dist/movie.js";
 import { themes } from "../dist/themes.js";
 import { compose, styles } from "../dist/score.js";
@@ -74,5 +75,18 @@ test("each page has a distinct canonical URL and a 1200 × 630 card", () => {
       [image.readUInt32BE(16), image.readUInt32BE(20)],
       [1200, 630],
     );
+  }
+});
+
+test("the terminal guide covers every CLI theme in playback order", () => {
+  const docs = readFileSync("dist/docs.html", "utf8");
+  const choices = Array.from(
+    docs.matchAll(/name="view"\s+value="([a-z]+)"/g),
+    (match) => match[1],
+  );
+  assert.deepEqual(choices, views);
+  for (const view of views) {
+    const frame = readFileSync("dist/media/terminal-" + view + ".webp");
+    assert.equal(frame.toString("ascii", 8, 12), "WEBP");
   }
 });

@@ -11,7 +11,7 @@ export const pages = {
   docs: [
     "Docs",
     "Git Bloom docs — Browser and CLI guide",
-    "Learn how to visualize a Git repository, import a local log, use the Git Bloom CLI and customize video exports.",
+    "Preview eight terminal themes, play Git history with --tui, record an asciicast with --cast, or export a website, video or image.",
   ],
   sound: [
     "Sound",

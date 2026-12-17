@@ -1,0 +1,29 @@
+@import "./theme.css";
+ui-segmented-control {
+  position: relative;
+  isolation: isolate;
+}
+ui-segmented-control::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: var(--width, 0px);
+  transform: translateX(var(--x, 0px));
+  border-radius: var(--radius-control);
+  background: var(--segment);
+  box-shadow: var(--segment-edge);
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.85, 0.22, 1),
+    width 260ms cubic-bezier(0.2, 0.85, 0.22, 1);
+}
+ui-segmented-control-item {
+  transition: color 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  ui-segmented-control::before {
+    transition: none;
+  }
+}

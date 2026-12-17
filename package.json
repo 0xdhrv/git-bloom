@@ -1,0 +1,73 @@
+{
+  "name": "git-bloom",
+  "version": "0.0.1",
+  "description": "Visualize Git history as an interactive site, MP4 animation, or PNG.",
+  "author": "Dhruv Suthar",
+  "license": "MIT",
+  "homepage": "https://git-bloom.dhrv.pw/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xdhrv/git-bloom.git"
+  },
+  "keywords": [
+    "git",
+    "visualization",
+    "history",
+    "animation",
+    "cli"
+  ],
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "prepare": "npm run build",
+    "dev": "npm run build && npm start",
+    "start": "node cli/run.js --ui",
+    "ui": "npm start",
+    "cli": "node cli/run.js",
+    "test": "node --test",
+    "check": "npm run typecheck && npm run ds:validate && npm run build && npm test && npm pack --dry-run --ignore-scripts",
+    "prepublishOnly": "npm run check",
+    "deploy": "npm run build && npx --yes cf@1.1.0 deploy ./dist",
+    "smoke": "node scripts/smoke.js",
+    "media": "npm run build && node scripts/media.js && npm run build",
+    "ds:theme": "tsx scripts/ds-theme.ts",
+    "typecheck": "tsc --noEmit",
+    "ds:validate": "tsx scripts/ds-validate.ts"
+  },
+  "bin": {
+    "git-bloom": "cli/run.js"
+  },
+  "files": [
+    "cli",
+    "dist",
+    "skills/git-bloom"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@types/culori": "4.0.1",
+    "@types/node": "24.19.5",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/web": "0.1.0-beta.25",
+    "culori": "4.0.2",
+    "esbuild": "0.28.2",
+    "mediabunny": "1.66.8",
+    "parse5": "7.3.0",
+    "postcss": "8.5.35",
+    "torph": "0.2.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  },
+  "bugs": {
+    "url": "https://github.com/0xdhrv/git-bloom/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

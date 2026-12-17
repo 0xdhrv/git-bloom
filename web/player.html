@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Git Bloom</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="logo.svg" />
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <canvas
+      aria-label="Git history. Each colored strand represents a piece of repository history. Drag horizontally to rotate."
+    ></canvas>
+    <header><h1>Sample</h1></header>
+    <div class="picker">
+      <ui-select default-value="classic">
+        <ui-select-label class="sr">Visualization theme</ui-select-label>
+        <ui-select-trigger
+          ><button>
+            <ui-select-value></ui-select-value
+            ><svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg></button
+        ></ui-select-trigger>
+        <ui-select-content></ui-select-content>
+      </ui-select>
+    </div>
+    <main>
+      <section aria-label="Repository history">
+        <time></time>
+        <div><b id="commits"></b> commits</div>
+        <div><b id="extensions"></b> <span id="unit">files</span></div>
+      </section>
+      <footer>
+        <button id="play" aria-label="Play history" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" />
+          </svg>
+        </button>
+        <div class="track">
+          <div class="activity" aria-hidden="true"></div>
+          <input
+            type="range"
+            min="0"
+            max="1320"
+            value="1320"
+            aria-label="History timeline"
+          />
+        </div>
+        <select id="style" aria-label="Sound style"></select>
+        <button id="sound" aria-label="Enable sound">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 9H7L12 5V19L7 15H3Z" />
+            <path id="wave" d="M16 10L21 15M16 15L21 10" />
+          </svg>
+        </button>
+      </footer>
+    </main>
+    <div class="export">
+      <button id="save" disabled>Export</button><output role="status"></output>
+    </div>
+    <dialog aria-labelledby="export-title">
+      <div class="row">
+        <h2 id="export-title">Export history</h2>
+        <button id="dismiss" aria-label="Close export">×</button>
+      </div>
+      <div id="format">
+        <ui-segmented-control aria-label="Format" default-value="mp4"
+          ><ui-segmented-control-item value="mp4">MP4</ui-segmented-control-item
+          ><ui-segmented-control-item value="png"
+            >PNG</ui-segmented-control-item
+          ></ui-segmented-control
+        >
+      </div>
+      <div class="row label">
+        <span>Aspect ratio</span><small id="resolution"></small>
+      </div>
+      <div id="shape">
+        <ui-segmented-control aria-label="Shape" default-value="portrait"
+          ><ui-segmented-control-item value="portrait"
+            >Portrait</ui-segmented-control-item
+          ><ui-segmented-control-item value="square"
+            >Square</ui-segmented-control-item
+          ><ui-segmented-control-item value="landscape"
+            >Landscape</ui-segmented-control-item
+          ></ui-segmented-control
+        >
+      </div>
+      <div id="video-settings">
+        <div id="length">
+          <div class="label">Duration</div>
+          <ui-segmented-control aria-label="Length" default-value="44"
+            ><ui-segmented-control-item value="44"
+              >44s</ui-segmented-control-item
+            ><ui-segmented-control-item value="22"
+              >22s</ui-segmented-control-item
+            ><ui-segmented-control-item value="11"
+              >11s</ui-segmented-control-item
+            ></ui-segmented-control
+          >
+        </div>
+        <label class="row option">Soundtrack<select id="music"></select></label>
+        <div class="row option cards">
+          <label><input id="intro" type="checkbox" />Intro</label>
+          <label><input id="outro" type="checkbox" />Outro</label>
+          <small>1.5s each</small>
+        </div>
+        <input
+          class="caption"
+          id="opening"
+          aria-label="Intro title"
+          maxlength="80"
+          placeholder="Repository name"
+          hidden
+        />
+        <input
+          class="caption"
+          id="closing"
+          aria-label="Outro title"
+          maxlength="80"
+          placeholder="Final commit count"
+          hidden
+        />
+      </div>
+      <label class="option"
+        ><input type="checkbox" id="labels" checked />Show title and
+        stats</label
+      >
+      <button id="download">Save MP4</button>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

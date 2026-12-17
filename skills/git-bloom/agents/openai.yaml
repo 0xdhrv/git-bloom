@@ -1,0 +1,4 @@
+interface:
+  display_name: "Git Bloom"
+  short_description: "Animate Git history and export videos, images, or sites"
+  default_prompt: "Use $git-bloom to preview this repository’s history with the sunflower theme."

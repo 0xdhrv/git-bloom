@@ -1,0 +1,87 @@
+<h1>Animate your Git history</h1>
+<form id="repo">
+  <input
+    id="url"
+    type="text"
+    inputmode="url"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    required
+    placeholder="GitHub repo URL"
+    aria-label="Public GitHub URL or owner/repo"
+  />
+  <button id="generate">Generate</button>
+</form>
+<div class="row options">
+  <button id="open">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 16V4h6l2 3h8v9z" /></svg
+    >Open local file</button
+  ><input hidden type="file" accept=".txt" id="file" /><button
+    id="reset"
+    hidden
+  >
+    Reset sample
+  </button>
+</div>
+<div id="notice" role="status"></div>
+<div id="stage" aria-busy="true">
+  <div id="loading" role="status">
+    <div class="pulse" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <span>Preparing the preview…</span>
+    <progress max="100" aria-label="Loading history"></progress>
+  </div>
+  <iframe id="preview" title="Animated Git history" allow="autoplay"></iframe>
+</div>
+<p class="hint">Drag to rotate the graph.</p>
+<details>
+  <summary>Local repositories and CLI</summary>
+  <p>
+    Run this in your repository, then choose
+    <strong>Open local file</strong> and select <code>bloom.txt</code>. Your
+    browser processes up to 5 million timestamps locally.
+  </p>
+  <div class="snippet">
+    <code>git log --format=%ct &gt; bloom.txt</code
+    ><button class="copy">Copy</button>
+  </div>
+  <div class="row">
+    <h2>CLI</h2>
+    <ui-segmented-control aria-label="Command" default-value="preview">
+      <ui-segmented-control-item value="preview"
+        >Preview</ui-segmented-control-item
+      >
+      <ui-segmented-control-item value="mp4">MP4</ui-segmented-control-item>
+      <ui-segmented-control-item value="site">Site</ui-segmented-control-item>
+    </ui-segmented-control>
+  </div>
+  <div class="snippet">
+    <code id="command"></code><button class="copy">Copy</button>
+  </div>
+  <p>
+    Run this in your repository with Node.js 20+, npm and Git. MP4 and PNG
+    exports require Chrome.
+  </p>
+</details>
+<details>
+  <summary>Use with an AI agent</summary>
+  <p id="prompt"></p>
+  <div class="row">
+    <button id="agent" class="copy">Copy prompt</button>
+    <a href="https://github.com/0xdhrv/git-bloom#codex-skill"
+      >Install the skill</a
+    >
+  </div>
+</details>

@@ -1,0 +1,53 @@
+<h1>Using Git Bloom</h1>
+<p>Start with a GitHub URL, a local log or a Git checkout.</p>
+<article>
+  <h2>Public repositories</h2>
+  <p>
+    In <a href="/">Create</a>, paste a GitHub URL or <code>owner/repo</code>
+    and choose Generate. Git Bloom reads the default branch and tells you when
+    it samples the history, up to 1,200 commits.
+  </p>
+
+  <h2>Private or large repositories</h2>
+  <p>
+    Run this command in your repository. In Create, choose Open local file and
+    select <code>bloom.txt</code>. Your browser can process up to five million
+    timestamps locally.
+  </p>
+  <pre>git log --format=%ct &gt; bloom.txt</pre>
+
+  <h2>Track files with the CLI</h2>
+  <p>
+    With Node.js 20+, npm and Git installed, run this in your checkout. Open the
+    URL printed in your terminal.
+  </p>
+  <pre>npx git-bloom . --out bloom --serve</pre>
+  <p>
+    The site stays in <code>bloom</code> when you stop the preview. Choose a new
+    output folder for each run. Shallow checkouts include only local commits.
+  </p>
+
+  <h2>Export an image or video</h2>
+  <p>
+    Choose a theme, rotate the graph and select Export. PNG saves the current
+    frame. MP4 plays the full history in 11, 22 or 44 seconds, including 1.5
+    seconds for each optional title card.
+  </p>
+  <pre>
+npx git-bloom . --theme fern --sound lofi --duration 22 \
+  --intro "First commit" --outro "Today" --mp4 fern.mp4</pre
+  >
+  <p>CLI exports of MP4 and PNG files require Chrome.</p>
+</article>
+<details>
+  <summary>More CLI options</summary>
+  <p>
+    Use <code>--ref</code> to choose a revision and <code>--title</code> to
+    change the display name. Set <code>CHROME_PATH</code> if Chrome is installed
+    in a custom location.
+  </p>
+  <p>
+    Add <code>--no-labels</code> to hide labels or <code>--silent</code> to mute
+    the video. Run <code>npx git-bloom --help</code> for all options.
+  </p>
+</details>

@@ -1,0 +1,146 @@
+import { themes } from "../web/themes.js";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { once } from "node:events";
+import { chromium } from "playwright-core";
+
+const cli = spawn(process.execPath, ["cli/run.js", "--ui", "--json"], {
+  stdio: ["ignore", "pipe", "inherit"],
+});
+const lines = createInterface({ input: cli.stdout });
+let browser;
+try {
+  const { value } = await lines[Symbol.asyncIterator]().next();
+  assert.ok(value, "The CLI exited before starting the browser app");
+  const { url } = JSON.parse(value);
+  browser = await chromium.launch(
+    process.env.CHROME_PATH
+      ? { executablePath: process.env.CHROME_PATH }
+      : { channel: "chrome" },
+  );
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(url + "?theme=rings");
+  const player = page.frameLocator("#preview");
+  await player.locator('html[data-theme="rings"] #play:enabled').waitFor();
+  const orange = "rgb(255, 105, 0)";
+  const background = (control) =>
+    control.evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const mode of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: mode });
+    await page.locator('html[data-mode="' + mode + '"]').waitFor();
+    assert.equal(await background(page.locator("#generate")), orange);
+    assert.equal(
+      await page.locator("#agent").evaluate((el) => getComputedStyle(el).color),
+      mode === "light" ? "rgb(166, 64, 0)" : orange,
+    );
+  }
+  for (const theme of Object.keys(themes)) {
+    await player.locator("ui-select-trigger button").click();
+    await player.locator(`ui-select-item[value="${theme}"]`).click();
+    await player
+      .locator(`html[data-theme="${theme}"]`)
+      .waitFor({ state: "attached" });
+    assert.equal(await background(player.locator("#download")), orange, theme);
+  }
+  await player.locator("#sound").click();
+  await player.locator("#play").click();
+  await player.locator(".activity .played").first().waitFor();
+  assert.equal(
+    await background(player.locator(".activity .played").first()),
+    orange,
+  );
+  await player.locator("#play").click();
+  assert.equal(await player.locator("output").textContent(), "");
+  await page.setInputFiles("#file", {
+    name: "bloom.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("1700000000\n1700086400\n"),
+  });
+  await player.getByText("My repo").waitFor();
+  await player.locator("#save:enabled").waitFor();
+  await player.locator("#style").selectOption("lofi");
+  await player.locator("#save").click();
+  assert.equal(await player.locator("#music").inputValue(), "lofi");
+  await player.locator("#intro").check();
+  await player.locator("#opening").fill("First commit");
+  await player.locator('#format [value="png"]').click();
+  await player.locator("#video-settings").waitFor({ state: "hidden" });
+  await player.locator("#dismiss").click();
+  await page.locator("summary").first().click();
+  await page.locator('details [value="mp4"]').click();
+  assert.match(
+    await page.locator("#command").innerText(),
+    /--sound lofi --mp4/,
+  );
+  await page.locator("summary").first().click();
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const agents = page.locator("summary").last();
+  await agents.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#agent").waitFor();
+  assert.match(await page.locator("#prompt").innerText(), /--sound lofi/);
+  assert.equal(
+    await page.locator("html").evaluate((el) => el.scrollWidth),
+    320,
+  );
+  for (const link of await page.locator("nav a").all()) {
+    const box = await link.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44);
+  }
+  await page.keyboard.press("Space");
+  await page.locator("#agent").waitFor({ state: "hidden" });
+  // Match the Create page at both ends of the responsive layout.
+  for (const size of [page.viewportSize(), desktop]) {
+    await page.setViewportSize(size);
+    let reference;
+    for (const route of ["", "docs", "examples", "sound"]) {
+      await page.goto(url + route);
+      const layout = await page.evaluate(async () => {
+        await document.fonts.ready;
+        const title = document.querySelector("h1");
+        const { x, y, width } = title.getBoundingClientRect();
+        return {
+          x,
+          y,
+          width,
+          fontSize: getComputedStyle(title).fontSize,
+          pageWidth: document.documentElement.scrollWidth,
+        };
+      });
+      assert.equal(layout.pageWidth, size.width, route);
+      reference ??= layout;
+      assert.deepEqual(layout, reference, route);
+      if (route === "docs" || route === "sound") {
+        const summary = page.locator("summary");
+        await summary.click();
+        await page.locator("details[open] p").first().waitFor();
+      }
+    }
+  }
+  for (const sound of ["classic", "lofi", "ambient"]) {
+    const listen = page.locator('[data-sound="' + sound + '"]');
+    const initial = await listen.boundingBox();
+    await listen.click();
+    await page.getByText(/^Stop /).waitFor();
+    assert.deepEqual(await listen.boundingBox(), initial);
+    await listen.click();
+  }
+  await page.goto(url + "examples");
+  assert.equal(await page.locator(".gallery a").count(), 14);
+  await page.goto(url + "docs");
+  await page.locator("article").waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Local CLI, browser player and log import passed.");
+} finally {
+  lines.close();
+  if (cli.exitCode === null) {
+    const exit = once(cli, "exit");
+    cli.kill();
+    await exit;
+  }
+  await browser?.close();
+}

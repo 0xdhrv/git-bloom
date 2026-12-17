@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { scene } from "../dist/movie.js";
+import { themes } from "../dist/themes.js";
+import { compose, styles } from "../dist/score.js";
+import { fromDates } from "../dist/timeline.js";
+
+test("early styles lead the theme menu and every example has a preview", () => {
+  assert.deepEqual(Object.keys(themes).slice(0, 5), [
+    "classic",
+    "pixelated",
+    "loops",
+    "stars",
+    "ink",
+  ]);
+  const page = readFileSync("dist/examples.html", "utf8");
+  for (const id of Object.keys(themes)) {
+    assert.ok(page.includes("/?theme=" + id));
+    assert.equal(
+      readFileSync("dist/media/" + id + ".webp").toString("ascii", 8, 12),
+      "WEBP",
+    );
+  }
+});
+
+test("title cards leave the full timeline inside the selected runtime", () => {
+  for (const duration of [11, 22, 44]) {
+    for (const intro of [true, false])
+      for (const outro of [true, false]) {
+        const read = (t) =>
+          scene((t * 1320) / duration, duration, intro, outro);
+        assert.equal(read(0).opacity, Number(intro));
+        assert.equal(read(duration).opacity, Number(outro));
+        assert.equal(read(intro ? 1.5 : 0).frame, 0);
+        assert.equal(read(outro ? duration - 1.5 : duration).frame, 1320);
+        assert.equal(read(duration / 2).opacity, 0);
+      }
+  }
+});
+
+test("three distinct scores and a Classic final tonic", () => {
+  const { frames, seed } = fromDates([10, 20, 300, 500], "sample");
+  const scores = Object.keys(styles).map((style) =>
+    compose(frames, seed, 11, style),
+  );
+  assert.equal(new Set(scores.map((s) => JSON.stringify(s))).size, 3);
+  const piano = scores[0];
+  assert.deepEqual(
+    piano.slice(0, 5).map((n) => n[1] - piano[0][1]),
+    [0, 16, 19, 23, 26],
+  );
+  assert.equal(piano.find((n) => n[0] === 8.25)[1], piano[0][1]);
+});
+
+test("each page has a distinct canonical URL and a 1200 × 630 card", () => {
+  for (const id of ["home", "docs", "examples", "sound"]) {
+    const page = readFileSync(
+      "dist/" + (id === "home" ? "index" : id) + ".html",
+      "utf8",
+    );
+    const origin = "https://git-bloom.dhrv.pw/";
+    const url = origin + (id === "home" ? "" : id);
+    assert.ok(page.includes('rel="canonical" href="' + url + '"'));
+    assert.ok(page.includes('property="og:url" content="' + url + '"'));
+    assert.ok(
+      page.includes(
+        'property="og:image" content="' + origin + "media/" + id + '.png"',
+      ),
+    );
+    assert.equal(page.match(/<title>/g).length, 1);
+    const image = readFileSync("dist/media/" + id + ".png");
+    assert.deepEqual(
+      [image.readUInt32BE(16), image.readUInt32BE(20)],
+      [1200, 630],
+    );
+  }
+});

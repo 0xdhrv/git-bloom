@@ -1,0 +1,187 @@
+<div align="center">
+  <br />
+  <img src="./assets/git-bloom.svg" alt="Git Bloom’s orange flower opening above two leaves" width="96" height="96" />
+  <h1>Git Bloom</h1>
+  <p>Turn your Git history into an animation with a soundtrack made from your commits.</p>
+  <p>
+    <a href="https://git-bloom.dhrv.pw/">Create</a>
+    ·
+    <a href="https://git-bloom.dhrv.pw/docs">Documentation</a>
+    ·
+    <a href="https://git-bloom.dhrv.pw/sound">Sound</a>
+    ·
+    <a href="https://git-bloom.dhrv.pw/examples">Examples</a>
+  </p>
+  <p>
+    <a href="https://github.com/0xdhrv/git-bloom/stargazers"><img src="https://shieldcn.dev/github/stars/0xdhrv/git-bloom.svg?variant=secondary" alt="GitHub stars" /></a>
+    <a href="https://github.com/0xdhrv/git-bloom/blob/main/LICENSE"><img src="https://shieldcn.dev/github/license/0xdhrv/git-bloom.svg?variant=secondary" alt="MIT license" /></a>
+    <a href="https://github.com/0xdhrv/git-bloom/commits"><img src="https://shieldcn.dev/github/commits/0xdhrv/git-bloom.svg?variant=secondary" alt="Last commit" /></a>
+    <a href="https://buymeacoffee.com/0xdhrv"><img src="https://shieldcn.dev/badge/buymecoffee-FFDD04.svg?size=default&amp;theme=neutral&amp;logo=buymeacoffee" alt="Buy Me a Coffee" /></a>
+  </p>
+  <br />
+</div>
+
+[Open Git Bloom](https://git-bloom.dhrv.pw/), paste a public GitHub URL or `owner/repo`, and
+choose **Generate**. Press play to watch the first commit grow into the project you know today.
+
+- **14 visual styles** including Classic, Pixels, a branching tree and a fractal fern.
+- **Three soundtracks** with piano chords, lo-fi beats or ambient swells.
+- **Interactive playback** with rotation, a timeline and an activity graph.
+- **Local history** from a Git checkout or a file of up to five million timestamps.
+- **Exports** as an interactive site, an MP4 with title cards or a PNG.
+
+## Usage
+
+Use Node.js 20+ and npm. These commands use the published package.
+
+```sh
+npx git-bloom --ui       # Open the browser app locally
+npx git-bloom . --serve  # Visualize the current Git checkout
+```
+
+Open the printed URL. Press Ctrl+C to stop the server. The second command also saves a
+static site in `git-bloom-site`. Choose a fresh folder with `--out` on subsequent runs.
+
+If the package isn’t available yet, [run from source](#development).
+
+## Browser
+
+The [playground](https://git-bloom.dhrv.pw/) starts with a synthetic history. Try dragging
+the graph to rotate it or scrubbing the timeline to find a busy stretch.
+
+For private repositories or a complete commit timeline, run this in your checkout.
+
+```sh
+git log --format=%ct > bloom.txt
+```
+
+Choose **Open local file** and select `bloom.txt`. The browser counts every commit and
+active UTC day on your device. You can cancel the import while it runs.
+
+<details>
+  <summary>How Git Bloom counts commits, days and files</summary>
+
+- **GitHub** requests commit metadata for the default branch directly from GitHub without
+  credentials. Large histories use up to 12 pages of 100 commits, subject to rate limits.
+  Pagination supplies the final count. Intermediate counts are estimates, and active days
+  cover only the sample.
+- **Local logs** contain timestamps alone. Git Bloom processes them in a background worker
+  and draws up to 4,800 strands.
+- **The CLI** counts commits reachable from the selected revision and tracks files through
+  first-parent snapshots, including merged changes. It draws up to 4,800 file lifetimes.
+  Shallow checkouts include only the history available locally.
+
+</details>
+
+## Themes and sound
+
+[![Classic](./web/media/classic.webp)](https://git-bloom.dhrv.pw/?theme=classic) | [![Fern](./web/media/fern.webp)](https://git-bloom.dhrv.pw/?theme=fern) | [![Crystal](./web/media/crystal.webp)](https://git-bloom.dhrv.pw/?theme=crystal)
+:---: | :---: | :---:
+Classic | Fern | Crystal
+
+[Browse all 14 themes](https://git-bloom.dhrv.pw/examples) or switch styles during playback.
+The animation follows both elapsed time and commit order. Busy stretches add more notes.
+
+[Listen to Classic, Lo-fi and Ambient](https://git-bloom.dhrv.pw/sound). Commit IDs and
+messages influence the music and fractal shapes. The same history and settings give you
+the same result. Timestamp files use dates alone. The player remembers your sound choice.
+
+## CLI
+
+Run these examples from a Git checkout. Use `npx git-bloom --help` for the full option list.
+
+```sh
+npx git-bloom . --theme loops --title "My project" --out ../history --serve
+```
+
+| Option | Use |
+| --- | --- |
+| `--ref` | Choose a branch, tag or commit. Defaults to `HEAD`. |
+| `--theme` | Start with a specific style. Defaults to `classic`. |
+| `--font` | Supply a WOFF2 font you can redistribute. |
+| `--json` | Print a machine-readable summary. |
+| `--mode extensions` | Count Raycast extension manifests matching `extensions/*/package.json`. |
+
+The exported site includes timestamps, counts, geometry, a numeric seed and the title.
+It leaves out commit messages, author identities and file paths. Review the timeline and
+title before sharing. The title defaults to your checkout folder name.
+
+## Export
+
+```sh
+npx git-bloom . --theme orbit --mp4 orbit.mp4 --shape landscape \
+  --duration 11 --sound lofi --intro "First commit" --outro "Today"
+
+npx git-bloom . --theme aurora --png aurora.png --shape square
+```
+
+CLI media exports require Google Chrome. Set `CHROME_PATH` for a custom installation.
+Add `--out site` to keep the interactive site too.
+
+| Option | Values |
+| --- | --- |
+| `--shape` | `portrait` (720 × 1280), `square` (1080 × 1080) or `landscape` (1280 × 720) |
+| `--duration` | 11, 22 or 44 seconds at 30 fps. Defaults to 44. |
+| `--sound` | `classic`, `lofi` or `ambient`. Use `--silent` to skip music. |
+| `--intro`, `--outro` | Up to 80 characters each. Each card uses 1.5 seconds of the selected duration. |
+| `--no-labels` | Hide the title, date and counts. |
+
+MP4 plays the full timeline. PNG captures the final graph in the CLI or the current frame
+in the browser. Browser video export needs WebCodecs H.264 support over HTTPS or localhost.
+
+## Codex skill
+
+From the Git Bloom checkout, link the [bundled skill](skills/git-bloom/SKILL.md) so it can find the CLI and its dependencies.
+
+```sh
+mkdir -p ~/.codex/skills
+ln -s "$PWD/skills/git-bloom" ~/.codex/skills/git-bloom
+```
+
+In your project, try “Use $git-bloom to export an 11-second landscape MP4 of this repository with the orbit theme.”
+
+## Development
+
+From the Git Bloom source folder, run the browser app or point the CLI at a local checkout.
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm run cli -- /path/to/project --serve
+npm run cli -- --help
+```
+
+Edit page content in `pages/`, the browser app in `web/`, the UI and encoder entry points in `src/`, and the CLI in `cli/`. The build generates `dist/` from source and reads the version from `package.json`. Restart `npm run dev` after edits to rebuild and serve the app.
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` or `npm run ui` | Serve the existing build on loopback |
+| `npm run cli -- --version` | Print the CLI version |
+| `npm run build` | Rebuild the site and CLI assets |
+| `npm run ds:theme` | Generate the shared stylesheet from [DESIGN.md](DESIGN.md) |
+| `npm run ds:validate` | Check theme consistency, component usage and new style violations |
+| `npm run check` | Check types and styles, build, run tests and inspect npm contents without writing an archive |
+| `npm run media` | Regenerate the example thumbnails and social cards in Chrome |
+| `npm run smoke` | Launch the CLI and check the player and log import in Chrome |
+
+<details>
+  <summary>Releases and deployment</summary>
+
+Pull requests and pushes to `main` run checks in GitHub Actions. After a successful push to `main`, the deploy job publishes the site to `git-bloom.dhrv.pw`. Configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as GitHub Actions secrets for the site.
+
+For npm, configure [trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `0xdhrv/git-bloom` with workflow `publish.yml` and direct publishing enabled. If npm requires an existing package to configure trust, publish the first version once from an authenticated checkout with `npm publish --access public`. Use a new version for the next release.
+
+Publish a stable GitHub release with a tag matching `v` plus the package version, for example `v0.0.1`. The workflow verifies the tag, builds, tests and publishes to npm. Prereleases are skipped.
+
+</details>
+
+## License
+
+Code is available under the [MIT License](LICENSE).
+
+[OpenMono](https://opencode.ai/font) and Inter use the SIL Open Font License.
+See [OpenMono’s license](web/OpenMono-OFL.txt) and the license files in the build.
+Bundled libraries and third-party marks retain their own terms.

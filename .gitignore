@@ -1,0 +1,16 @@
+node_modules/
+.cloudflare/
+.wrangler/
+git-bloom-site/
+*.tgz
+dist/
+*.tar
+*.tar.gz
+*.zip
+.openai/
+.DS_Store
+.env
+.env.*
+!.env.example
+.npmrc
+npm-debug.log*

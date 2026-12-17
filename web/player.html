@@ -88,7 +88,10 @@
       <div id="wall-settings" hidden>
         <div class="wall-stage">
           <canvas id="wall-preview" aria-label="Wallpaper preview"></canvas>
-          <small id="wall-info" role="status"></small>
+          <div class="row">
+            <small id="wall-info" role="status"></small>
+            <button id="wall-play" hidden>Pause preview</button>
+          </div>
         </div>
         <div class="wall-tools">
           <ui-segmented-control
@@ -107,10 +110,35 @@
           </ui-segmented-control>
           <div id="screen">
             <label class="row option"
+              >Wallpaper
+              <select id="wall-type">
+                <option value="png">Static · PNG</option>
+                <option value="mp4">Live · MP4</option>
+              </select>
+            </label>
+            <div id="wall-loop" hidden>
+              <label class="row option"
+                >Motion
+                <select id="wall-motion">
+                  <option value="drift">Drift</option>
+                  <option value="orbit">Orbit</option>
+                </select>
+              </label>
+              <label class="row option"
+                >Loop length
+                <select id="wall-duration">
+                  <option value="11">11 seconds</option>
+                  <option value="22">22 seconds</option>
+                  <option value="44">44 seconds</option>
+                </select>
+              </label>
+            </div>
+            <label class="row option"
               >Size
               <select id="screen-size">
                 <option value="3840x2160">Desktop · 4K</option>
                 <option value="5120x2880">Desktop · 5K</option>
+                <option value="1920x1080">Desktop · Full HD</option>
                 <option value="2560x1440">Desktop · QHD</option>
                 <option value="3440x1440">Ultrawide</option>
                 <option value="3456x2234">Laptop</option>

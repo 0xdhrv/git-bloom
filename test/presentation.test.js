@@ -125,3 +125,30 @@ test("wallpaper dimensions support 5K and reject oversized canvases", async () =
   for (const value of ["1x1", "3840x", "1920x1080px", "8192x1000", "5000x5000"])
     assert.equal(dimensions(value), null);
 });
+
+test("wallpaper loops close without a repeated end frame or a change in velocity", async () => {
+  const { loopPose } = await import("../dist/wallpaper.js");
+  for (const motion of ["drift", "orbit"]) {
+    const pose = (progress) => {
+      const { cycle, turn, scale } = loopPose(progress, motion);
+      return [
+        Math.sin(cycle),
+        Math.cos(cycle),
+        Math.sin(turn),
+        Math.cos(turn),
+        scale,
+      ];
+    };
+    const start = pose(0);
+    assert.deepEqual(pose(1), start);
+    for (const seconds of [11, 22, 44]) {
+      const step = 1 / (30 * seconds);
+      const last = pose(1 - step),
+        next = pose(step);
+      assert.notDeepEqual(last, start);
+      for (let i = 0; i < start.length; i++) {
+        assert.ok(Math.abs(start[i] - last[i] - (next[i] - start[i])) < 0.0004);
+      }
+    }
+  }
+});

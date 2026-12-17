@@ -100,7 +100,7 @@ export function fractal(theme, seed, total) {
         ? `hsl(${178 - b.depth * 11} 77% ${78 - b.depth * 3}%)`
         : `hsl(${268 + b.depth * 11 + 10 * Math.sin(b.phase)} 94% ${78 - b.depth * 1.7}%)`;
   }
-  return (ctx, w, h, progress, time, rotation) => {
+  return (ctx, w, h, progress, time, rotation, cycle = 0) => {
     const scale = Math.min(
       (w * 0.81) / (right - left),
       (h * 0.565) / (bottom - top),
@@ -130,7 +130,9 @@ export function fractal(theme, seed, total) {
       const amount = Math.min(1, (light - b.start) / b.interval);
       const a =
         b.angle +
-        (crystal ? 0 : 0.009 * b.depth * Math.sin(time * 1.2 + b.phase));
+        (crystal
+          ? 0
+          : 0.009 * b.depth * Math.sin(time * 1.2 + b.phase + cycle));
       const x = b.parent?.px ?? 0,
         y = b.parent?.py ?? 0;
       b.px = x + Math.cos(a) * scale * b.length * amount;
@@ -149,7 +151,7 @@ export function fractal(theme, seed, total) {
         const size = Math.max(1.6, Math.min(w, h) * 0.004) * (b.tip ? 1 : 1.45);
         ctx.fillStyle = b.color;
         ctx.globalAlpha =
-          amount * (0.55 + 0.3 * Math.sin(b.phase + time * 1.7));
+          amount * (0.55 + 0.3 * Math.sin(b.phase + time * 1.7 + 2 * cycle));
         ctx.beginPath();
         ctx.arc(b.px, b.py, size / 2, 0, Math.PI * 2);
         ctx.fill();

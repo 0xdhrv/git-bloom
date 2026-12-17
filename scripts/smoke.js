@@ -84,6 +84,23 @@ try {
   await player.locator("#download").click();
   const png = readFileSync(await (await download).path());
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [800, 600]);
+  await player.locator("#save:enabled").click();
+  await player.locator('#wall-settings [value="screen"]').click();
+  await player.locator("#wall-type").selectOption("mp4");
+  await player.locator("#wall-motion").selectOption("orbit");
+  await player.locator("#wall-width").fill("481");
+  assert.ok(await player.locator("#download").isDisabled());
+  await player.locator("#wall-width").fill("480");
+  await player.locator("#wall-height").fill("320");
+  assert.equal(await player.locator("#horizontal").inputValue(), "20");
+  await player.locator("#wall-play").click();
+  const loopDownload = page.waitForEvent("download");
+  await player.locator("#download").click();
+  const loop = await loopDownload;
+  assert.match(loop.suggestedFilename(), /-wallpaper\.mp4$/);
+  const mp4 = readFileSync(await loop.path());
+  assert.equal(mp4.toString("ascii", 4, 8), "ftyp");
+  assert.ok(mp4.includes("vide") && !mp4.includes("soun"));
   await page.locator("summary").first().click();
   await page.locator('details [value="mp4"]').click();
   assert.match(

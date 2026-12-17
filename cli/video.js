@@ -22,6 +22,11 @@ export async function video(url, file, options) {
     await page.click("#save");
     if (options.wallpaper) {
       await page.click('#format [value="wallpaper"]');
+      if (/\.mp4$/i.test(options.wallpaper)) {
+        await page.selectOption("#wall-type", "mp4");
+        await page.selectOption("#wall-motion", options.motion ?? "drift");
+        await page.selectOption("#wall-duration", options.duration);
+      }
       if (options.size) {
         await page.selectOption("#screen-size", "custom");
         const [width, height] = options.size.split("x");

@@ -709,6 +709,17 @@ dialog:has(#wall-settings:not([hidden])) {
   background: linear-gradient(var(--track), var(--track)) center / 100% 3px
     no-repeat;
 }
+.wall-stage .row {
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#wall-play {
+  min-width: 44px;
+  width: auto;
+  font-size: 12px;
+  color: var(--accent-text);
+}
 #wall-reset {
   width: auto;
   white-space: nowrap;
@@ -724,6 +735,6 @@ dialog:has(#wall-settings:not([hidden])) {
     max-height: clamp(76px, calc(100dvh - 424px), 26dvh);
   }
   .wall-tools {
-    max-height: none;
+    max-height: max(130px, calc(100dvh - 332px));
   }
 }

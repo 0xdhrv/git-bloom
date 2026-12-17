@@ -15,23 +15,35 @@ export async function encode(
   signal,
   music,
   duration = 44,
+  loop = false,
 ) {
   const fps = 30;
   const options = {
     width: canvas.width,
     height: canvas.height,
-    bitrate: 6_000_000,
+    bitrate: Math.min(
+      48_000_000,
+      Math.max(6_000_000, canvas.width * canvas.height * 4),
+    ),
   };
-  if (!(await canEncodeVideo("avc", options)))
+  // Some devices can encode 5K MP4 only with a newer codec.
+  let codec;
+  for (const candidate of loop ? ["avc", "hevc", "vp9"] : ["avc"]) {
+    if (await canEncodeVideo(candidate, options)) {
+      codec = candidate;
+      break;
+    }
+  }
+  if (!codec)
     throw Error(
-      "MP4 needs H.264 encoding. Try Chrome over HTTPS or localhost.",
+      "MP4 encoding unavailable at this size. Try a smaller size in Chrome over HTTPS or localhost.",
     );
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: "in-memory" }),
     target: new BufferTarget(),
   });
   const video = new CanvasSource(canvas, {
-    codec: "avc",
+    codec,
     bitrate: options.bitrate,
     keyFrameInterval: 2,
   });
@@ -57,7 +69,8 @@ export async function encode(
     }
     for (let i = 0; i < duration * fps; i++) {
       signal.throwIfAborted();
-      paint(Math.round((i * 44) / duration));
+      // Sample [0, 1) so a loop never repeats its first frame at the end.
+      paint(loop ? i / (duration * fps) : Math.round((i * 44) / duration));
       await video.add(i / fps, 1 / fps);
       if (i % 15 === 0) {
         progress(Math.floor((i * 100) / (duration * fps)));

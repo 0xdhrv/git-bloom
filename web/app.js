@@ -144,14 +144,14 @@ function render() {
   draw(ctx, w, h, frame, selectedTheme, rotation);
 }
 let pattern;
-function draw(ctx, w, h, frame, theme, rotation) {
+function draw(ctx, w, h, frame, theme, rotation, cycle = 0) {
   const n = frames[min(frames.length - 1, frame)][1];
   const t = frame / 30,
     full = smooth((t - 36) / 7.8),
     top = heightOf(n);
   const angle = 0.46 * t + 0.65 * sin(0.46 * t) + 2 * full + rotation;
   const tilt =
-    0.12 * sin(0.65 * t) +
+    0.12 * sin(0.65 * t + cycle) +
     smooth((t - 11) / 8) * (0.58 * sin(0.43 * t) + 0.35) * (1 - full);
   const compact = total < 100;
   const center = compact
@@ -178,10 +178,18 @@ function draw(ctx, w, h, frame, theme, rotation) {
   if (pattern) {
     const elapsed = min(1, frame / (frames.length - 1));
     const commits = total === 1 ? elapsed : (n - 1) / (total - 1);
-    return pattern(ctx, w, h, 0.33 * elapsed + 0.67 * commits, t, rotation);
+    return pattern(
+      ctx,
+      w,
+      h,
+      0.33 * elapsed + 0.67 * commits,
+      t,
+      rotation,
+      cycle,
+    );
   }
   if (theme === "sunflower" || theme === "rings" || theme === "helix")
-    return drawPattern(ctx, theme, strands, n, t, rotation, w, h);
+    return drawPattern(ctx, theme, strands, n, t, rotation, w, h, cycle);
   ctx.globalCompositeOperation = ink ? "source-over" : "lighter";
   let px, py;
   function project(x, y, z) {
@@ -216,8 +224,8 @@ function draw(ctx, w, h, frame, theme, rotation) {
     if (s.end <= n) continue;
     const age = t - s.born,
       growth = smooth(age / 0.46);
-    const twist = s.bend + 0.16 * sin(t * 1.3 + s.y * 0.001),
-      phase = s.y * 0.001 + t * 0.37;
+    const twist = s.bend + 0.16 * sin(t * 1.3 + 2 * cycle + s.y * 0.001),
+      phase = s.y * 0.001 + t * 0.37 + cycle;
     ctx.strokeStyle = ink
       ? "#32261d"
       : theme === "ember"
@@ -232,7 +240,7 @@ function draw(ctx, w, h, frame, theme, rotation) {
       (0.165 + 95 / (n + 250)) * (1 + 4 * exp(-age / 0.24)),
     );
     if (theme === "orbit") {
-      const a = s.a + t * 0.3 + s.y * 0.0006;
+      const a = s.a + t * 0.3 + cycle + s.y * 0.0006;
       ctx.globalAlpha *= 0.58;
       ctx.beginPath();
       for (let j = 0; j <= 24; j++) {
@@ -248,8 +256,9 @@ function draw(ctx, w, h, frame, theme, rotation) {
       continue;
     }
     if (theme === "ember") {
-      const f = growth * (0.35 + 0.65 * (0.5 + 0.5 * sin(t * 1.8 + s.y)));
-      const a = s.a + sin(t + s.y) * 0.24;
+      const f =
+        growth * (0.35 + 0.65 * (0.5 + 0.5 * sin(t * 1.8 + 3 * cycle + s.y)));
+      const a = s.a + sin(t + cycle + s.y) * 0.24;
       project(
         s.x + s.r * f * cos(a),
         s.y + s.r * f * f,
@@ -276,7 +285,7 @@ function draw(ctx, w, h, frame, theme, rotation) {
         if (pixel)
           ctx.fillRect(Math.floor(px / 4) * 4, Math.floor(py / 4) * 4, 4, 4);
         else {
-          const size = 1.3 + 1.2 * (0.5 + 0.5 * sin(t * 2 + s.y));
+          const size = 1.3 + 1.2 * (0.5 + 0.5 * sin(t * 2 + 3 * cycle + s.y));
           ctx.beginPath();
           ctx.arc(px, py, size / 2, 0, 2 * PI);
           ctx.fill();
@@ -294,18 +303,20 @@ function draw(ctx, w, h, frame, theme, rotation) {
     if (ink) ctx.globalAlpha *= 0.82;
     if (strands.length < 100) ctx.globalAlpha = 0.85;
     ctx.beginPath();
-    const jump = loops ? Math.abs(sin(t * 3.4 + s.y * 0.0007)) : 0;
+    const jump = loops ? Math.abs(sin(t * 3.4 + 2 * cycle + s.y * 0.0007)) : 0;
     for (let j = 0; j <= 16; j++) {
       const f = (j / 16) * growth;
       const theta =
         s.a +
         f * twist +
         f * f * 0.28 +
-        (theme === "aurora" ? sin(f * 6 + t + s.y * 0.001) * 0.7 : 0);
+        (theme === "aurora"
+          ? sin(f * 6 + t + 2 * cycle + s.y * 0.001) * 0.7
+          : 0);
       const length = s.r * (loops ? sin(PI * f) ** 2 : f);
       const lift =
         theme === "aurora"
-          ? f * (0.9 + 0.38 * sin(7 * f + t + s.y * 0.001))
+          ? f * (0.9 + 0.38 * sin(7 * f + t + 2 * cycle + s.y * 0.001))
           : loops
             ? 0.37 * sin(2 * PI * f) + 0.55 * jump * sin(PI * f) ** 2
             : f * (s.slope * f + 0.21 * sin(PI * f + phase));
@@ -532,7 +543,9 @@ function updateExport() {
       frame,
       bg: getComputedStyle(document.body).backgroundColor,
     });
-  } else if (resumeWall) {
+  } else {
+    wallpaper.stop();
+    if (!resumeWall) return;
     resumeWall = false;
     setPlaying(true);
   }
@@ -557,6 +570,7 @@ save.onclick = () => {
   updateExport();
 };
 dialog.onclose = () => {
+  wallpaper.stop();
   if (resumeWall && !document.hidden) setPlaying(true);
   resumeWall = false;
 };
@@ -569,31 +583,14 @@ function downloadBlob(blob, name) {
 }
 $("#dismiss").onclick = () => dialog.close();
 $("#download").onclick = async () => {
-  if (settings.format === "wallpaper") {
-    const button = $("#download");
-    button.disabled = true;
-    button.textContent = "Rendering wallpaper…";
-    status.removeAttribute("data-error");
-    status.textContent = "";
-    try {
-      const blob = await wallpaper.export();
-      if (dialog.open)
-        downloadBlob(blob, "git-bloom-" + selectedTheme + "-wallpaper.png");
-    } catch (error) {
-      status.setAttribute("data-error", "");
-      status.textContent = error.message;
-    } finally {
-      button.disabled = false;
-      button.textContent = "Save wallpaper";
-      dialog.close();
-    }
-    return;
-  }
-  dialog.close();
   const { format, shape, length } = settings;
+  const wall = format === "wallpaper";
   const track = music.value;
   const showLabels = $("#labels").checked;
-  const resume = playing;
+  const resume = playing || resumeWall;
+  resumeWall = false;
+  wallpaper.stop();
+  dialog.close();
   setPlaying(false);
   const theme = selectedTheme,
     spin = rotation;
@@ -609,13 +606,30 @@ $("#download").onclick = async () => {
     sound.disabled =
       true;
   status.removeAttribute("data-error");
-  status.textContent =
-    format === "png"
+  status.textContent = wall
+    ? "Rendering wallpaper…"
+    : format === "png"
       ? "Rendering image…"
       : track !== "none"
         ? "Composing music…"
         : "Preparing video…";
   try {
+    if (wall) {
+      const blob = await wallpaper.export(
+        controller.signal,
+        (p) => (status.textContent = "Rendering loop · " + p + "%"),
+      );
+      controller.signal.throwIfAborted();
+      status.textContent = "";
+      downloadBlob(
+        blob,
+        "git-bloom-" +
+          theme +
+          "-wallpaper." +
+          (blob.type === "video/mp4" ? "mp4" : "png"),
+      );
+      return;
+    }
     const { encode } = format === "png" ? {} : await import("./encode.js");
     const output = document.createElement("canvas"),
       layer = document.createElement("canvas");

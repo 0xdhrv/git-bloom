@@ -175,6 +175,10 @@ test("invalid wallpaper requests fail before opening Chrome", () => {
     [["--wallpaper", "test.png", "--zoom", "300"], /for --zoom/],
     [["--wallpaper", "test.png", "--background", "red"], /for --background/],
     [["--wallpaper", "test.png", "--png", "still.png"], /Choose one/],
+    [["--wallpaper", "live.mp4", "--size", "801x600"], /even dimensions/],
+    [["--wallpaper", "live.mp4", "--sound", "sonnet"], /silent/],
+    [["--wallpaper", "live.mp4", "--motion", "jump"], /--motion/],
+    [["--wallpaper", "still.png", "--motion", "orbit"], /--motion/],
     [["--moment", "50"], /require --wallpaper/],
   ])
     assert.throws(

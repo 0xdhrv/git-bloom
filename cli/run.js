@@ -20,7 +20,7 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
                        Terminal themes: classic, sunflower, rings, galaxy, helix
                        Isometric themes: ${isometric.join(", ")}
   --angle N            Isometric camera angle: 0, 90, 180 or 270
-  --ui                 Run the browser app locally without a checkout
+  --ui                 Open the browser app for public GitHub HTTPS or SSH links
   -o, --out DIR        New output directory (default git-bloom-site)
   --ref REV            Revision to visualize (default HEAD)
   --mode files|extensions   Count files or Raycast extension manifests
@@ -29,8 +29,9 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --font FILE          Copy your licensed WOFF2 webfont into the output
   --mp4 FILE           Export a movie with Chrome
   --png FILE           Export a still of the completed graph
-  --wallpaper FILE     Export a label-free PNG (default 3840x2160)
-  --size WIDTHxHEIGHT  Wallpaper pixels, up to 16 MP
+  --wallpaper FILE     Save a static .png or silent looping .mp4 (3840x2160)
+  --motion NAME        Live wallpaper: drift (default) or orbit
+  --size WIDTHxHEIGHT  Wallpaper pixels, up to 16 MP. Use even sides for MP4
   --background COLOR   Solid #RRGGBB or gradient:#RRGGBB fading to theme
   --zoom N             Scale in percent (40–240)
   --horizontal N       Horizontal offset in percent (-50 to 50)
@@ -40,7 +41,7 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --glow N             Glow strength (0–100)
   --moment N           History position in percent (1–100)
   --shape NAME         portrait, square or landscape
-  --duration N         44 (default), 22 or 11 seconds
+  --duration N         11, 22 or 44 seconds (live defaults to 11, others 44)
   --sound NAME         classic, sonnet, lofi or ambient
   --intro TEXT         Opening title for 1.5 seconds
   --outro TEXT         Closing title for 1.5 seconds
@@ -56,6 +57,7 @@ Examples
   git-bloom . --cast history.cast --theme rings --duration 11
   git-bloom . -o ./history --serve
   git-bloom . --theme loops --mp4 loops.mp4
+  git-bloom . --theme crystal --wallpaper live.mp4 --motion orbit
   python3 -m http.server 8080 --bind 127.0.0.1 -d ./history`;
 let temp, server;
 async function withProgress(options, label, work) {
@@ -105,6 +107,7 @@ async function main() {
       version: { type: "boolean", short: "v" },
       png: { type: "string" },
       wallpaper: { type: "string" },
+      motion: { type: "string" },
       size: { type: "string" },
       background: { type: "string" },
       ...Object.fromEntries(
@@ -180,10 +183,23 @@ async function main() {
   if ([v.mp4, v.png, v.wallpaper].filter((x) => x !== undefined).length > 1)
     throw Error("Choose one of --mp4, --png or --wallpaper.");
   const target = v.mp4 ?? v.png ?? v.wallpaper;
+  const live = /\.mp4$/i.test(v.wallpaper ?? "");
+  if (
+    v.motion !== undefined &&
+    (!live || !["drift", "orbit"].includes(v.motion))
+  )
+    throw Error("Use --motion drift or orbit with --wallpaper FILE.mp4.");
+  if (live) {
+    if (v.sound !== undefined)
+      throw Error("Live wallpapers are silent. Use --mp4 for a soundtrack.");
+    if (!tokens.some((t) => t.kind === "option" && t.name === "duration"))
+      v.duration = "11";
+  }
   if (v.wallpaper !== undefined) {
     if (tokens.some((t) => t.kind === "option" && t.name === "shape"))
       throw Error("Use --size instead of --shape for wallpaper.");
-    if (!dimensions(v.size ?? "3840x2160"))
+    const dims = dimensions(v.size ?? "3840x2160");
+    if (!dims)
       throw Error(
         "Invalid --size. Use WIDTHxHEIGHT, 320–7680 pixels per side, up to 16 MP.",
       );
@@ -192,6 +208,8 @@ async function main() {
       !/^(gradient:)?#[a-fA-F0-9]{6}$/.test(v.background)
     )
       throw Error("Use #RRGGBB or gradient:#RRGGBB for --background.");
+    if (live && dims.some((n) => n % 2))
+      throw Error("Live wallpaper MP4 needs even dimensions.");
     for (const [key, [, min, max]] of Object.entries(ranges)) {
       if (
         v[key] !== undefined &&
@@ -210,7 +228,7 @@ async function main() {
   }
   if (
     target !== undefined &&
-    !(v.mp4 !== undefined ? /\.mp4$/i : /\.png$/i).test(target)
+    !(v.mp4 !== undefined || live ? /\.mp4$/i : /\.png$/i).test(target)
   )
     throw Error("Use a matching .mp4 or .png filename.");
   if (
@@ -359,8 +377,14 @@ async function main() {
   if (v.serve || target) server = await preview(out, { font });
   if (target) {
     const { video } = await import("./video.js");
-    await withProgress(v, v.mp4 ? "Rendering MP4…" : "Rendering PNG…", () =>
-      video(server.url, resolve(target), v),
+    await withProgress(
+      v,
+      live
+        ? "Rendering live wallpaper…"
+        : v.mp4
+          ? "Rendering MP4…"
+          : "Rendering PNG…",
+      () => video(server.url, resolve(target), v),
     );
   }
   const result = {

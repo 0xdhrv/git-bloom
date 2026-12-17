@@ -137,6 +137,7 @@ test("merged additions, removed paths, extension mode and safe static output", a
     "fractals.js",
     "rhythm.js",
     "score.js",
+    "sonnet.js",
     "Inter.woff2",
     "Inter-OFL.txt",
   ])

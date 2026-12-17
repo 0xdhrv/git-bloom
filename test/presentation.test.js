@@ -40,12 +40,12 @@ test("title cards leave the full timeline inside the selected runtime", () => {
   }
 });
 
-test("three distinct scores and a Classic final tonic", () => {
+test("four distinct scores and a Classic final tonic", () => {
   const { frames, seed } = fromDates([10, 20, 300, 500], "sample");
   const scores = Object.keys(styles).map((style) =>
     compose(frames, seed, 11, style),
   );
-  assert.equal(new Set(scores.map((s) => JSON.stringify(s))).size, 3);
+  assert.equal(new Set(scores.map((s) => JSON.stringify(s))).size, 4);
   const piano = scores[0];
   assert.deepEqual(
     piano.slice(0, 5).map((n) => n[1] - piano[0][1]),

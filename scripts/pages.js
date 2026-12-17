@@ -16,7 +16,7 @@ export const pages = {
   sound: [
     "Sound",
     "Git Bloom sound — Music from commits",
-    "Listen to Classic, Lo-fi and Ambient previews and hear how Git Bloom turns commit activity into a soundtrack.",
+    "Listen to Classic, Sonnet, Lo-fi and Ambient previews and hear how Git Bloom turns commit activity into a soundtrack.",
   ],
   examples: [
     "Examples",

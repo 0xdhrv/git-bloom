@@ -45,7 +45,7 @@ export async function encode(
     const codec = (await canEncodeAudio("aac", format)) ? "aac" : "opus";
     if (!(await canEncodeAudio(codec, format)))
       throw Error("Audio encoding unavailable. Try exporting without music.");
-    audio = new AudioBufferSource({ codec, bitrate: 160000 });
+    audio = new AudioBufferSource({ codec, bitrate: 256000 });
     output.addAudioTrack(audio);
   }
   try {

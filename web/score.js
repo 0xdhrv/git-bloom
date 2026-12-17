@@ -1,6 +1,12 @@
+import { sonnet, orchestra } from "./sonnet.js";
 import { activity, randomSequence } from "./rhythm.js";
 
-export const styles = { classic: "Classic", lofi: "Lo-fi", ambient: "Ambient" };
+export const styles = {
+  classic: "Classic",
+  sonnet: "Sonnet",
+  lofi: "Lo-fi",
+  ambient: "Ambient",
+};
 
 // Bass and four voices relative to C. Keep the upper parts close between
 // chords so the inner lines move by step through the cadence.
@@ -22,6 +28,7 @@ const lofi = [
 ];
 
 export function compose(frames, seed, duration, style = "classic") {
+  if (style === "sonnet") return sonnet(frames, seed, duration);
   const random = randomSequence(seed);
   const bars = duration / 2.75;
   const steps = bars * 8;
@@ -115,13 +122,29 @@ function percussion(context, master, seed, duration) {
 export async function score(frames, seed, duration, style = "classic") {
   const context = new OfflineAudioContext(2, duration * 48000, 48000);
   const master = context.createGain();
-  master.gain.value = 1.5;
-  master.gain.setValueAtTime(1.5, duration - 1);
+  const inputLevel = style === "sonnet" ? 1 : 1.5;
+  master.gain.value = inputLevel;
+  master.gain.setValueAtTime(inputLevel, duration - 1);
   master.gain.linearRampToValueAtTime(0, duration);
   const compressor = context.createDynamicsCompressor();
   compressor.threshold.value = -10;
-  compressor.ratio.value = 5;
+  compressor.ratio.value = style === "sonnet" ? 2 : 5;
   master.connect(compressor).connect(context.destination);
+  if (style === "sonnet") {
+    orchestra(context, master, sonnet(frames, seed, duration), seed);
+    const buffer = await context.startRendering();
+    let peak = 0;
+    for (let i = 0; i < 2; i++) {
+      const channel = buffer.getChannelData(i);
+      for (const sample of channel) peak = Math.max(peak, Math.abs(sample));
+    }
+    const scale = 0.83 / Math.max(0.01, peak);
+    for (let i = 0; i < 2; i++) {
+      const channel = buffer.getChannelData(i);
+      for (let j = 0; j < channel.length; j++) channel[j] *= scale;
+    }
+    return buffer;
+  }
   const tone = context.createBiquadFilter();
   tone.frequency.value =
     style === "lofi" ? 1400 : style === "ambient" ? 2300 : 6300;

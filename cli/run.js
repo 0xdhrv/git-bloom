@@ -30,7 +30,7 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --png FILE           Export a still of the completed graph
   --shape NAME         portrait, square or landscape
   --duration N         44 (default), 22 or 11 seconds
-  --sound NAME         classic, lofi or ambient
+  --sound NAME         classic, sonnet, lofi or ambient
   --intro TEXT         Opening title for 1.5 seconds
   --outro TEXT         Closing title for 1.5 seconds
   --no-labels          Hide the title and counts on the graph
@@ -267,6 +267,7 @@ async function main() {
     "Inter-OFL.txt",
     "rhythm.js",
     "score.js",
+    "sonnet.js",
     "fractals.js",
   ])
     copyFileSync(join(assets, name), join(out, name));

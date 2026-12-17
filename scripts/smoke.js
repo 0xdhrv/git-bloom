@@ -121,8 +121,9 @@ try {
       }
     }
   }
-  for (const sound of ["classic", "lofi", "ambient"]) {
+  for (const sound of ["classic", "sonnet", "lofi", "ambient"]) {
     const listen = page.locator('[data-sound="' + sound + '"]');
+    await listen.scrollIntoViewIfNeeded();
     const initial = await listen.boundingBox();
     await listen.click();
     await page.getByText(/^Stop /).waitFor();

@@ -36,6 +36,7 @@ test("npm includes the executable, built app and skill without local files", () 
     "README.md",
     "dist/index.html",
     "dist/player.html",
+    "dist/sonnet.js",
     "dist/ui.js",
     "dist/encode.js",
     "dist/theme.css",

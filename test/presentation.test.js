@@ -70,6 +70,33 @@ test("each page has a distinct canonical URL and a 1200 × 630 card", () => {
       ),
     );
     assert.equal(page.match(/<title>/g).length, 1);
+    const metadata = JSON.parse(
+      page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1],
+    );
+    const [site, current] = metadata["@graph"];
+    assert.equal(site.url, origin);
+    assert.equal(current.url, url);
+    assert.equal(current.isPartOf["@id"], site["@id"]);
+    assert.ok(page.includes("<title>" + current.name + "</title>"));
+    assert.ok(
+      page.includes('property="og:image" content="' + current.image + '"'),
+    );
+    const alt = page.match(/property="og:image:alt" content="([^"]+)"/)[1];
+    assert.ok(page.includes('name="twitter:image:alt" content="' + alt + '"'));
+    if (id === "home") {
+      const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+      assert.equal(current.mainEntity.softwareVersion, manifest.version);
+      assert.ok(
+        current.mainEntity.sameAs.includes(
+          "https://github.com/0xdhrv/git-bloom",
+        ),
+      );
+      assert.ok(
+        current.mainEntity.sameAs.includes(
+          "https://www.npmjs.com/package/git-bloom",
+        ),
+      );
+    }
     const image = readFileSync("dist/media/" + id + ".png");
     assert.deepEqual(
       [image.readUInt32BE(16), image.readUInt32BE(20)],

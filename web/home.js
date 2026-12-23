@@ -1,11 +1,12 @@
 import { styles } from "./score.js";
 import { themes } from "./themes.js";
 import "./ui.js";
-import { repository, loadHistory } from "./github.js";
+import { loadHistory } from "./github.js";
 import { fromDates } from "./timeline.js";
 const $ = (s) => document.querySelector(s);
 const player = $("#preview"),
   file = $("#file"),
+  localTitle = $("#local-title"),
   notice = $("#notice");
 const params = new URLSearchParams(location.search);
 let sound = params.get("sound");
@@ -47,6 +48,9 @@ function show(data) {
       "The preview didn’t load. Refresh the page to try again.";
   }, 20000);
   current = data;
+  const local = data !== sample && !data.repo;
+  $("#local-name").hidden = !local;
+  localTitle.value = local ? data.title : "";
   example();
   $("#reset").hidden = data === sample;
   player.src =
@@ -71,6 +75,10 @@ window.addEventListener("message", (e) => {
 });
 let command = "preview";
 show(sample);
+localTitle.oninput = () => {
+  current.title = localTitle.value.trim() || localTitle.placeholder;
+  player.contentWindow.postMessage({ title: current.title }, location.origin);
+};
 $("#open").onclick = () => file.click();
 $("#reset").onclick = () => {
   $("#url").value = "";
@@ -81,6 +89,7 @@ $("#reset").onclick = () => {
 function busy(active) {
   $("#generate").textContent = active ? "Cancel" : "Generate";
   $("#url").readOnly = $("#open").disabled = $("#reset").disabled = active;
+  localTitle.disabled = active;
   $("#url").required = !active;
 }
 file.onchange = () => {
@@ -145,13 +154,12 @@ $("#repo").onsubmit = async (e) => {
   }
   const controller = new AbortController();
   try {
-    const repo = repository($("#url").value);
     pending = controller;
     busy(true);
     notice.textContent = "";
-    loading("Reading " + repo + "…");
-    const { dates, total, seed } = await loadHistory(
-      repo,
+    loading("Reading GitHub history…");
+    const { repo, dates, total, seed } = await loadHistory(
+      $("#url").value,
       controller.signal,
       (i, n) => loading(`Reading page ${i} of ${n}`, (100 * (i - 1)) / n),
     );

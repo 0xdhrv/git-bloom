@@ -55,12 +55,38 @@ try {
   );
   await player.locator("#play").click();
   assert.equal(await player.locator("output").textContent(), "");
+  await page.route("https://api.github.com/**", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: [{ sha: "abc", commit: { committer: { date: "2026-01-01" } } }],
+    }),
+  );
+  await page.fill("#url", "git@github.com:owner/demo.git.git");
+  const request = page.waitForRequest("https://api.github.com/**");
+  await page.click("#generate");
+  assert.equal(
+    new URL((await request).url()).pathname,
+    "/repos/owner/demo.git/commits",
+  );
+  await player.getByText("owner/demo.git", { exact: true }).waitFor();
+  const title = page.getByLabel("Title", { exact: true });
+  assert.ok(await title.isHidden());
   await page.setInputFiles("#file", {
     name: "bloom.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("1700000000\n1700086400\n"),
   });
-  await player.getByText("My repo").waitFor();
+  await player.getByText("bloom", { exact: true }).waitFor();
+  assert.equal(await title.inputValue(), "bloom");
+  await title.fill("");
+  await player.getByText("My repo", { exact: true }).waitFor();
+  await title.fill("  Project <One>  ");
+  await player.getByText("Project <One>", { exact: true }).waitFor();
+  assert.equal(
+    await player.locator("#opening").getAttribute("placeholder"),
+    "Project <One>",
+  );
+  assert.ok(!page.url().includes("Project"));
   await player.locator("#save:enabled").waitFor();
   await player.locator("#style").selectOption("lofi");
   await player.locator("#save").click();
@@ -108,6 +134,9 @@ try {
     /--sound lofi --mp4/,
   );
   await page.locator("summary").first().click();
+  await page.click("#reset");
+  await player.getByText("Sample", { exact: true }).waitFor();
+  assert.ok(await title.isHidden());
   const desktop = page.viewportSize();
   await page.setViewportSize({ width: 320, height: 720 });
   const agents = page.locator("summary").last();

@@ -29,3 +29,18 @@ test("empty and invalid timestamps are rejected", async () => {
       /Unix timestamps/,
     );
 });
+
+test("timestamp sampling keeps density and both endpoints across thresholds", () => {
+  for (const n of [1, 4799, 4800, 4801, 9600, 9601]) {
+    const { branches, frames } = fromDates(new Float64Array(n), "History");
+    assert.equal(branches.length, Math.min(n, 4800));
+    assert.equal(branches[0][0], 1);
+    assert.equal(branches.at(-1)[0], n);
+    assert.equal(frames.at(-1)[1], n);
+    for (let i = 1; i < branches.length; i++) {
+      const gap = branches[i][0] - branches[i - 1][0];
+      const step = (n - 1) / (branches.length - 1);
+      assert.ok(gap === Math.floor(step) || gap === Math.ceil(step));
+    }
+  }
+});

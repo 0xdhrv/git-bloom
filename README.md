@@ -67,6 +67,8 @@ git log --format=%ct > bloom.txt
 
 Choose **Open local file** and select `bloom.txt`. The browser counts every commit and
 active UTC day on your device. You can cancel the import while it runs.
+The filename without `.txt` becomes the title in the preview and labeled exports.
+Edit **Title** to rename it, or clear the field to use **My repo**.
 
 <details>
   <summary>How Git Bloom counts commits, days and files</summary>

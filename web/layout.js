@@ -1,3 +1,11 @@
+// Pick both endpoints without accumulating floating-point stride errors.
+export function sampleIndices(length) {
+  const size = Math.min(length, 4800);
+  return Array.from({ length: size }, (_, i) =>
+    size === length ? i : Math.round((i * (length - 1)) / (size - 1)),
+  );
+}
+
 export function layout(dates, events, count) {
   const total = dates.length;
   // Blend calendar time with commit order. A long dormant interval
@@ -34,9 +42,8 @@ export function layout(dates, events, count) {
     [255, 67, 64],
   ];
   const branches = [];
-  const stride = Math.max(1, events.length / 4800);
-  for (let j = 0; j < events.length; j += stride) {
-    const { start, end, hash } = events[Math.floor(j)];
+  for (const j of sampleIndices(events.length)) {
+    const { start, end, hash } = events[j];
     const noise = (k) => hash[k] / 127.5 - 1;
     const s = (24870 * start) / total;
     const a =

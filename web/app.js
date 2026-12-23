@@ -37,6 +37,14 @@ const source = embedded
   : await fetch("history.json").then((r) => r.json());
 const { frames, branches, normalized } = source;
 if (source.title) $("h1").textContent = source.title;
+$("#opening").placeholder = source.title || "Repository name";
+if (embedded) {
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== parent) return;
+    if (typeof e.data?.title !== "string") return;
+    $("h1").textContent = $("#opening").placeholder = e.data.title;
+  });
+}
 $("#unit").textContent = source.mode || "files";
 if (embedded) document.body.classList.add("embedded");
 const { sin, cos, exp, min, max, PI } = Math;
@@ -518,7 +526,6 @@ const intro = $("#intro"),
   outro = $("#outro");
 intro.onchange = () => ($("#opening").hidden = !intro.checked);
 outro.onchange = () => ($("#closing").hidden = !outro.checked);
-$("#opening").placeholder = source.title || "Repository name";
 $("#closing").placeholder = commitLabel(total) + " commits";
 const settings = { format: "mp4", shape: "portrait", length: "44" };
 const wallPanel = $("#wall-settings");

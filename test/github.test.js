@@ -78,3 +78,18 @@ test("Empty, inaccessible and rate-limited histories surface actionable errors",
     );
   }
 });
+
+test("the displayed repository matches the request after stripping one clone suffix", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url.pathname, "/repos/owner/demo.git/commits");
+    return Response.json([
+      { sha: "abc", commit: { committer: { date: "2026-01-01" } } },
+    ]);
+  });
+  const result = await loadHistory(
+    "git@github.com:owner/demo.git.git",
+    new AbortController().signal,
+    () => {},
+  );
+  assert.equal(result.repo, "owner/demo.git");
+});

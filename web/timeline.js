@@ -1,4 +1,4 @@
-import { layout } from "./layout.js";
+import { layout, sampleIndices } from "./layout.js";
 
 export function fromDates(dates, title, seed = 2166136261) {
   if (Array.isArray(dates)) dates.sort((a, b) => a - b);
@@ -6,13 +6,13 @@ export function fromDates(dates, title, seed = 2166136261) {
   const count = new Uint32Array(dates.length + 1);
   const events = [];
   let lastDay;
-  const stride = Math.ceil(dates.length / 4800);
+  const indices = sampleIndices(dates.length);
   for (let i = 0; i < dates.length; i++) {
     seed = Math.imul(seed ^ dates[i], 16777619) >>> 0;
     const day = Math.floor(dates[i] / 86400);
     count[i + 1] = count[i] + Number(day !== lastDay);
     lastDay = day;
-    if (i % stride) continue;
+    if (i !== indices[events.length]) continue;
     const hash = Array.from({ length: 6 }, () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed >>> 24;

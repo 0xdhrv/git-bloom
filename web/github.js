@@ -16,9 +16,9 @@ export function repository(value) {
     throw Error("Enter a public GitHub HTTPS or SSH link, or owner/repo.");
   return match[1] + "/" + name;
 }
-export async function loadHistory(repo, signal, progress) {
-  const endpoint =
-    "https://api.github.com/repos/" + repository(repo) + "/commits";
+export async function loadHistory(input, signal, progress) {
+  const repo = repository(input);
+  const endpoint = "https://api.github.com/repos/" + repo + "/commits";
   const dates = [];
   let seed = 2166136261;
   let pages = 1,
@@ -67,5 +67,5 @@ export async function loadHistory(repo, signal, progress) {
     progress(i + 1, budget);
     await read(1 + Math.round(((pages - 1) * i) / (budget - 1)));
   }
-  return { dates, total, seed };
+  return { repo, dates, total, seed };
 }

@@ -64,3 +64,20 @@ test("Sonnet reprises its opening tonic after the dominant and follows repositor
     assert.ok(notes.length > compose(quiet, seed, duration, "sonnet").length);
   }
 });
+
+test("file lifetimes never produce a 4,801st strand", () => {
+  const events = Array.from({ length: 4801 }, (_, i) => ({
+    start: i + 1,
+    end: 4802,
+    hash: [1, 2, 3, 4, 5, 6],
+  }));
+  const { branches } = layout(
+    new Float64Array(4801),
+    events,
+    new Uint32Array(4802),
+  );
+  assert.equal(branches.length, 4800);
+  assert.equal(branches[0][0], 1);
+  assert.equal(branches.at(-1)[0], 4801);
+  assert.equal(new Set(branches.map(([start]) => start)).size, 4800);
+});

@@ -5,7 +5,8 @@ self.onmessage = async ({ data: file }) => {
     const dates = await readLog(file, (progress) =>
       self.postMessage({ progress }),
     );
-    self.postMessage({ timeline: fromDates(dates, "My repo") });
+    const title = file.name.replace(/\.txt$/i, "").trim() || "My repo";
+    self.postMessage({ timeline: fromDates(dates, title) });
   } catch (error) {
     self.postMessage({ error: error.message });
   }

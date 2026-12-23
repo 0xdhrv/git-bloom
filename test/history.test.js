@@ -12,6 +12,32 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { history } from "../cli/history.js";
+test("log.showRoot=false still counts files added in the root commit", async (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "bloom-root-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { cwd, stdio: "pipe" });
+  git("init");
+  git("config", "log.showRoot", "false");
+  mkdirSync(join(cwd, "extensions/demo"), { recursive: true });
+  writeFileSync(join(cwd, "extensions/demo/package.json"), "{}");
+  git("add", "extensions");
+  git(
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.org",
+    "commit",
+    "--no-gpg-sign",
+    "-m",
+    "root",
+  );
+  for (const mode of ["files", "extensions"]) {
+    const data = await history(cwd, "HEAD", mode);
+    assert.equal(data.items, 1);
+    assert.equal(data.branches[0][0], 1);
+  }
+});
+
 test("merged additions, removed paths, extension mode and safe static output", async (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "git bloom "));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -189,3 +215,56 @@ test("invalid wallpaper requests fail before opening Chrome", () => {
       message,
     );
 });
+
+test(
+  "stream large logs through a small heap without losing split records",
+  {
+    skip: process.platform === "win32",
+  },
+  (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), "bloom-stream-"));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    // Emit over 40 MB of path changes without creating a large checkout.
+    // Both logs span many pipe reads, including NULs and multibyte characters.
+    writeFileSync(
+      join(cwd, "git"),
+      `#!/usr/bin/env node
+    const args = process.argv;
+    if (args.includes("rev-parse")) {
+      console.log(args.includes("--is-shallow-repository") ? "false" : "HEAD");
+    } else {
+      const changes = args.includes("--name-status");
+      const path = "@目录/" + "long/".repeat(410) + "file\\n ";
+      for (let i = 1; i <= 20001; i++) {
+        const sha = i.toString(16).padStart(40, "0");
+        const row = changes
+          ? "\\0@" + sha + "\\0\\0\\n" + (i % 2 ? "A" : "D") + "\\0" + path + "\\0"
+          : i + " " + sha + " message\\n";
+        process.stdout.write(row);
+      }
+    }
+  `,
+      { mode: 0o755 },
+    );
+    const output = execFileSync(
+      process.execPath,
+      [
+        "--max-old-space-size=32",
+        "--input-type=module",
+        "-e",
+        `import { history } from "./cli/history.js";
+     const data = await history(".", "HEAD", "files");
+     console.log(JSON.stringify([data.frames.at(-1), data.branches[0].slice(0, 2), data.branches.at(-1).slice(0, 2)]));`,
+      ],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PATH: cwd + ":" + process.env.PATH },
+      },
+    );
+    assert.deepEqual(JSON.parse(output), [
+      [20001, 20001, 1],
+      [1, 2],
+      [20001, 20002],
+    ]);
+  },
+);

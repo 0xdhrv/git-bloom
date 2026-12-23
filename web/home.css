@@ -112,7 +112,8 @@ form {
 form:focus-within {
   outline: 2px solid var(--content-primary);
 }
-#url {
+#url,
+#local-title {
   border: none;
   outline: none;
   background: transparent;
@@ -122,6 +123,20 @@ form:focus-within {
   min-width: 0;
   height: 44px;
 }
+#local-name:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 0 14px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-control);
+}
+#local-name:focus-within {
+  outline: 2px solid var(--content-primary);
+}
+#local-title::placeholder,
 #url::placeholder {
   color: var(--gray-10);
 }

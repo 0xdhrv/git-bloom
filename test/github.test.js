@@ -93,3 +93,29 @@ test("the displayed repository matches the request after stripping one clone suf
   );
   assert.equal(result.repo, "owner/demo.git");
 });
+
+test("GitHub date and path filters are applied to every page", async (t) => {
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    urls.push(url);
+    return Response.json(
+      [{ sha: "abc", commit: { committer: { date: "2024-02-29" } } }],
+      {
+        headers: {
+          link: '<https://api.github.com/repos/org/project/commits?page=2>; rel="last"',
+        },
+      },
+    );
+  });
+  await loadHistory("org/project", new AbortController().signal, () => {}, {
+    since: "2024-02-28",
+    until: "2024-02-29",
+    path: "src/a & b",
+  });
+  assert.equal(urls.length, 2);
+  for (const { searchParams: p } of urls) {
+    assert.equal(p.get("since"), "2024-02-28T00:00:00.000Z");
+    assert.equal(p.get("until"), "2024-02-29T23:59:59.000Z");
+    assert.equal(p.get("path"), "src/a & b");
+  }
+});

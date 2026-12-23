@@ -31,6 +31,13 @@
       </ui-select>
     </div>
     <main>
+      <div class="playback">
+        <select id="milestone" aria-label="Jump to milestone">
+          <option value="" disabled selected>Milestones</option>
+        </select>
+        <span id="annotation"></span>
+        <select id="speed" aria-label="Playback speed"></select>
+      </div>
       <section aria-label="Repository history">
         <time></time>
         <div><b id="commits"></b> commits</div>
@@ -242,8 +249,7 @@
           />
         </div>
         <label class="option"
-          ><input type="checkbox" id="labels" checked />Show title and
-          stats</label
+          ><input type="checkbox" id="labels" checked />Show title, stats and milestones</label
         >
       </div>
       <button id="download">Save MP4</button>

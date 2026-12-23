@@ -738,3 +738,36 @@ dialog:has(#wall-settings:not([hidden])) {
     max-height: max(130px, calc(100dvh - 332px));
   }
 }
+
+.playback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.playback select {
+  min-height: 44px;
+  max-width: 68%;
+  text-overflow: ellipsis;
+}
+#speed {
+  margin-left: auto;
+}
+.marker {
+  position: absolute;
+  top: 3px;
+  width: 2px;
+  height: 5px;
+  background: var(--content-player);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+#annotation {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--content-player);
+  font-size: 13px;
+}

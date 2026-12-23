@@ -46,6 +46,60 @@ try {
       .waitFor({ state: "attached" });
     assert.equal(await background(player.locator("#download")), orange, theme);
   }
+  const timeline = player.getByRole("slider", { name: "History timeline" });
+  const speed = player.getByLabel("Playback speed");
+  const jump = player.getByLabel("Jump to milestone");
+  assert.deepEqual(await speed.locator("option").allTextContents(), [
+    "0.25×",
+    "0.5×",
+    "1×",
+    "2×",
+    "4×",
+  ]);
+  await jump.selectOption({ label: "100 commits" });
+  const countAtSlider = async () =>
+    Number(
+      (await timeline.getAttribute("aria-valuetext"))
+        .split(", ")[1]
+        .split(" ")[0],
+    );
+  assert.ok((await countAtSlider()) >= 100);
+  await timeline.press("ArrowLeft");
+  assert.ok((await countAtSlider()) < 100);
+  await jump.selectOption({ label: "First commit" });
+  assert.equal(await timeline.inputValue(), "0");
+  // Advance the player clock deterministically, including a mid-playback speed change.
+  const positions = await speed.evaluate((select) => {
+    const original = window.requestAnimationFrame;
+    const now = performance.now();
+    performance.now = () => now;
+    let tick;
+    window.requestAnimationFrame = (fn) => {
+      if (fn.name !== "tick") return original(fn);
+      tick = fn;
+      return 0;
+    };
+    const play = document.querySelector("#play");
+    const slider = document.querySelector(".track input");
+    const result = [];
+    try {
+      play.click();
+      for (const rate of ["0.25", "4"]) {
+        select.value = rate;
+        select.dispatchEvent(new Event("change"));
+        result.push(+slider.value);
+        tick(performance.now() + 1000);
+        result.push(+slider.value);
+      }
+      play.click();
+    } finally {
+      delete performance.now;
+      window.requestAnimationFrame = original;
+    }
+    return result;
+  });
+  assert.deepEqual(positions, [0, 7, 7, 127]);
+  await speed.selectOption("2");
   await player.locator("#sound").click();
   await player.locator("#play").click();
   await player.locator(".activity .played").first().waitFor();
@@ -62,6 +116,8 @@ try {
     }),
   );
   await page.fill("#url", "git@github.com:owner/demo.git.git");
+  await page.click("#filter-toggle");
+  await page.fill("#path", "src/app");
   const request = page.waitForRequest("https://api.github.com/**");
   await page.click("#generate");
   assert.equal(
@@ -69,6 +125,12 @@ try {
     "/repos/owner/demo.git/commits",
   );
   await player.getByText("owner/demo.git", { exact: true }).waitFor();
+  assert.equal(
+    new URL((await request).url()).searchParams.get("path"),
+    "src/app",
+  );
+  assert.equal(await speed.inputValue(), "2");
+  await page.fill("#path", "");
   const title = page.getByLabel("Title", { exact: true });
   assert.ok(await title.isHidden());
   await page.setInputFiles("#file", {
@@ -87,6 +149,18 @@ try {
     "Project <One>",
   );
   assert.ok(!page.url().includes("Project"));
+  await page.locator("#start-day").press("ArrowRight");
+  assert.equal(await page.inputValue("#since"), "2023-11-15");
+  await page.click("#apply-filters");
+  await player
+    .locator('.track input[aria-valuetext*="15 Nov 2023, 1 commit"]')
+    .waitFor();
+  assert.equal(await title.inputValue(), "Project <One>");
+  await page.click("#clear-filters");
+  await player
+    .locator('.track input[aria-valuetext*="15 Nov 2023, 2 commits"]')
+    .waitFor();
+  await page.click("#filter-toggle");
   await player.locator("#save:enabled").waitFor();
   await player.locator("#style").selectOption("lofi");
   await player.locator("#save").click();

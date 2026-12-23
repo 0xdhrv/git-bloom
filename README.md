@@ -31,7 +31,7 @@
 - **14 browser styles** including Classic, Pixels, a branching tree and a fractal fern.
 - **Eight terminal themes** with isometric views, keyboard controls and asciicast recording.
 - **Four soundtracks** with piano chords, a chamber ensemble, lo-fi beats or ambient swells.
-- **Interactive playback** with rotation, a timeline and an activity graph.
+- **Interactive playback** with date ranges, path filters, five speeds and milestones.
 - **Local history** from a Git checkout or a file of up to five million timestamps.
 - **Exports** as an interactive site, an MP4 with title cards, a PNG, or a [static or live wallpaper](#static-and-live-wallpapers).
 
@@ -123,6 +123,57 @@ The exported site includes timestamps, counts, geometry, a numeric seed and the 
 It leaves out commit messages, author identities and file paths. Review the timeline and
 title before sharing. The title defaults to your checkout folder name.
 
+## Explore a range of history
+
+In Create, open **Filters**. Drag the two date handles or enter UTC dates, then
+choose **Apply filters**. Both days are included. For a public GitHub repository
+you can also enter a single file or directory, such as `src/components`.
+Timestamp files have no path data. **Clear filters** restores the full history.
+
+Use the CLI for revision ranges, multiple paths and exclusions.
+
+```sh
+npx git-bloom . --since 2025-01-01 --until 2025-12-31 --out year
+npx git-bloom . --last 30d --path src --path tests --exclude '**/*.lock' --out month
+npx git-bloom . --from v1.0.0 --to v2.0.0 --milestones tags --speed 2 --serve
+```
+
+- `--since` and `--until` work independently. Alternatively, `--last 30d` includes
+  today and the preceding 29 UTC days.
+- `--from` starts at a reachable commit in topological order. `--to` selects
+  the end revision in place of `--ref`. Both revisions are included.
+- Repeat `--path` to include multiple paths and `--exclude` to subtract matches.
+  Quote Git globs to prevent shell expansion. Paths start at the repository root.
+  Edits advance the commit count even when the number of files stays the same.
+- Counts restart at the first matching commit. Files already present in its
+  first-parent snapshot remain visible until deleted. Filters also apply to exports.
+
+### Playback and milestones
+
+Choose **0.25×**, **0.5×**, **1×**, **2×** or **4×** in the player. Preview music
+changes speed and pitch with playback. `--speed` sets the starting rate for an
+interactive site or terminal session. Use `--duration` for recordings.
+
+Open **Milestones** to pause at a point in history. The default `auto` mode
+marks the first and latest commits and powers of ten starting at 100.
+The CLI also marks the biggest net gain of at least two files or extensions
+after the opening snapshot. A frame may contain multiple commits.
+Intermediate GitHub milestones marked ≈ are estimates.
+
+Use `--milestones tags` to show Git tags instead, `--milestones none` to turn
+milestones off, or `--milestones milestones.json` with a file like this one.
+
+```json
+[
+  { "ref": "v1.0.0", "label": "Public launch" },
+  { "ref": "HEAD", "label": "Today" }
+]
+```
+
+Only milestones on selected commits appear. Tag names and custom labels are
+included in generated sites and can appear in recordings. Review them before sharing.
+Use `--no-labels` to hide annotations in media and casts.
+
 ## Terminal playback and recording
 
 Point the CLI at a Git checkout. Both commands
@@ -135,7 +186,7 @@ asciinema play history.cast
 ```
 
 Press **Space** to pause, resume or replay, **← / →** to seek, **T** to cycle
-through all eight themes, and **Q** to quit. Press **I** to cycle through the
+through all eight themes, and **Q** to quit. **S** cycles playback speeds and **M** pauses at the next milestone, wrapping to the first. Press **I** to cycle through the
 isometric views and **R** to rotate them a quarter turn. Set the starting angle
 with `--angle 0`, `90`, `180` or `270` when using an isometric theme.
 

@@ -28,12 +28,31 @@
       <path d="M2 16V4h6l2 3h8v9z" /></svg
     >Open local file</button
   ><input hidden type="file" accept=".txt" id="file" /><button
+    id="filter-toggle" aria-controls="filters" aria-expanded="false"
+  >Filters</button><button
     id="reset"
     hidden
   >
     Reset sample
   </button>
 </div>
+<fieldset id="filters" hidden>
+  <legend>History filters</legend>
+  <div class="filter-fields">
+    <label>From (UTC)<input id="since" type="date" /></label>
+    <label>Through (UTC)<input id="until" type="date" /></label>
+    <label>GitHub path<input id="path" type="text" placeholder="All files" spellcheck="false" /></label>
+  </div>
+  <div id="bounds">
+    <span aria-hidden="true"></span>
+    <input type="range" aria-label="First day" id="start-day" />
+    <input type="range" aria-label="Last day" id="end-day" />
+  </div>
+  <div class="row">
+    <button id="clear-filters">Clear filters</button>
+    <button id="apply-filters">Apply filters</button>
+  </div>
+</fieldset>
 <div id="notice" role="status"></div>
 <label id="local-name" hidden>
   Title

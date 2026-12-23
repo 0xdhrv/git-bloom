@@ -1,3 +1,4 @@
+import { speeds, milestones, currentMilestone } from "./history-options.js";
 import { wallpaperEditor } from "./wallpaper.js";
 import { fractal } from "./fractals.js";
 import { scene, sizes } from "./movie.js";
@@ -106,6 +107,7 @@ let w,
   playing = false,
   frame = 1320,
   base = 0,
+  startFrame = 0,
   request;
 await document.fonts.ready;
 const fields = ["time", "#commits", "#extensions"].map(
@@ -123,6 +125,29 @@ for (const value of [...bars, ...Array(9).fill(0)]) {
   bar.style.height = 2 + 18 * value ** 3 + "px";
   histogram.append(bar);
 }
+const speed = $("#speed"),
+  milestone = $("#milestone");
+const marks = source.milestones ?? milestones(frames, source.total ?? total);
+for (const rate of speeds) speed.add(new Option(rate + "×", String(rate)));
+speed.value = String(source.speed ?? 1);
+speed.onchange = () => {
+  if (playing) setPlaying(true);
+  if (embedded)
+    parent.postMessage({ speed: Number(speed.value) }, location.origin);
+};
+milestone.hidden = !marks.length;
+for (const mark of marks) {
+  milestone.add(new Option(mark.label, String(mark.frame)));
+  const tick = document.createElement("span");
+  tick.className = "marker";
+  tick.style.left = (100 * mark.frame) / 1320 + "%";
+  $(".track").append(tick);
+}
+milestone.onchange = () => {
+  frame = +milestone.value;
+  milestone.selectedIndex = 0;
+  setPlaying(false);
+};
 let lastUpdate = -Infinity,
   played = 0;
 function render() {
@@ -140,10 +165,13 @@ function render() {
     fields[2].update(num.toLocaleString("en-US"));
     lastUpdate = frame;
   }
+  const label = currentMilestone(marks, frame);
+  if ($("#annotation").textContent !== label)
+    $("#annotation").textContent = label;
   slider.value = frame;
   slider.setAttribute(
     "aria-valuetext",
-    date + ", " + commitLabel(n) + " commits",
+    date + ", " + commitLabel(n) + (n === 1 ? " commit" : " commits"),
   );
   const target = Math.round((frame * histogram.children.length) / 1320);
   while (played < target) histogram.children[played++].classList.add("played");
@@ -407,6 +435,7 @@ async function syncAudio() {
     if (id !== generation || frame >= 1320) return;
     voice = context.createBufferSource();
     voice.buffer = buffer;
+    voice.playbackRate.value = Number(speed.value);
     volume = context.createGain();
     volume.gain.setValueAtTime(0, context.currentTime);
     volume.gain.linearRampToValueAtTime(1, context.currentTime + 0.02);
@@ -424,7 +453,8 @@ function setPlaying(value) {
   playing = value;
   cancelAnimationFrame(request);
   if (playing && frame === 1320) frame = 0;
-  base = performance.now() - (frame * 1000) / 30;
+  base = performance.now();
+  startFrame = frame;
   play.setAttribute("aria-label", playing ? "Pause history" : "Play history");
   $("#play path").setAttribute(
     "d",
@@ -440,7 +470,10 @@ function setPlaying(value) {
   }
 }
 function tick(now) {
-  const next = min(1320, max(0, Math.floor((now - base) * 0.03)));
+  const next = min(
+    1320,
+    startFrame + Math.floor(max(0, now - base) * 0.03 * Number(speed.value)),
+  );
   if (next !== frame) {
     frame = next;
     render();
@@ -573,6 +606,7 @@ save.onclick = () => {
     return;
   }
   music.value = muted ? "none" : style.value;
+  if (embedded) parent.postMessage("export-open", location.origin);
   dialog.showModal();
   updateExport();
 };
@@ -606,7 +640,9 @@ $("#download").onclick = async () => {
   controller = new AbortController();
   save.textContent = "Cancel";
   save.setAttribute("aria-busy", "true");
-  style.disabled =
+  speed.disabled =
+    milestone.disabled =
+    style.disabled =
     picker.disabled =
     play.disabled =
     slider.disabled =
@@ -714,6 +750,13 @@ $("#download").onclick = async () => {
       c.fillText($("h1").textContent, 38, height * 0.047, width - 76);
       c.restore();
       c.fillText(dates.format(stamp * 1000), 38, height - 82);
+      const mark = currentMilestone(marks, i);
+      if (mark) {
+        c.save();
+        c.textAlign = "right";
+        c.fillText(mark, width - 38, height - 82, width * 0.55);
+        c.restore();
+      }
       c.fillText(commitLabel(n) + " commits", 38, height - 42);
       c.textAlign = "right";
       c.fillText(
@@ -747,7 +790,9 @@ $("#download").onclick = async () => {
     controller = null;
     save.removeAttribute("aria-busy");
     save.textContent = "Export";
-    style.disabled =
+    speed.disabled =
+      milestone.disabled =
+      style.disabled =
       picker.disabled =
       play.disabled =
       slider.disabled =

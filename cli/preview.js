@@ -15,6 +15,7 @@ export async function preview(dir, { font, ui, port = 0 } = {}) {
     "theme.css": "text/css",
     "style.css": "text/css",
     "Inter.woff2": "font/woff2",
+    "history-options.js": "text/javascript",
     "rhythm.js": "text/javascript",
     "score.js": "text/javascript",
     "sonnet.js": "text/javascript",

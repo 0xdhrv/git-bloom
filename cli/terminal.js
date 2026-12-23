@@ -1,3 +1,4 @@
+import { speeds, currentMilestone } from "../dist/history-options.js";
 import { setImmediate } from "node:timers/promises";
 import { openSync, writeFileSync, closeSync, unlinkSync } from "node:fs";
 import {
@@ -83,6 +84,7 @@ export function createScene(data, options, colors) {
     paused = false,
     live = false,
     angle = Number(options.angle ?? 0),
+    rate = 1,
   ) {
     const cells = createCells(columns, rows);
     const label = (x, y, value, style) =>
@@ -147,6 +149,9 @@ export function createScene(data, options, colors) {
       label(columns - margin - name.length, 0, name, muted);
       if (width >= 40)
         label(margin + 13, 0, truncate(title, width - name.length - 15));
+      const mark = currentMilestone(data.milestones ?? [], Math.floor(frame));
+      if (mark)
+        label(margin, 1, mark.replace(/[\p{Cc}\p{Cf}]/gu, " "), heading);
       const counts = commits + "/" + total + " commits · " + items + " " + mode;
       const fits = widthOf(counts) + 12 <= width;
       if (fits) label(margin, rows - 4, date);
@@ -167,6 +172,12 @@ export function createScene(data, options, colors) {
     write(cells, margin, rows - 3, bars.slice(0, played), heading);
     write(cells, margin + played, rows - 3, bars.slice(played), muted);
     if (live) {
+      label(
+        margin,
+        rows - 2,
+        "S " + rate + "×" + (data.milestones?.length ? "   M milestone" : ""),
+        muted,
+      );
       const action = progress === 1 ? "replay" : paused ? "resume" : "pause";
       label(
         margin,
@@ -185,7 +196,7 @@ export function createScene(data, options, colors) {
   };
 }
 
-// An asciicast contains only generated output events, never keystrokes or Git text.
+// An asciicast contains only generated output events, never keystrokes. Opt-in milestone labels are visible.
 export async function recordCast(path, data, options) {
   const width = 80,
     height = 24,
@@ -223,6 +234,7 @@ export function play(data, options) {
   let draw = createScene(data, options, colorDepthOf(process.env));
   let progress = 0,
     paused = false,
+    rate = Number(options.speed ?? 1),
     theme = options.theme,
     angle = Number(options.angle ?? 0),
     last = performance.now();
@@ -249,6 +261,17 @@ export function play(data, options) {
             paused = false;
           } else paused = !paused;
         }
+        if (key.base === "s")
+          rate = speeds[(speeds.indexOf(rate) + 1) % speeds.length];
+        if (key.base === "m" && data.milestones?.length) {
+          const next =
+            data.milestones.find(
+              (m) =>
+                m.frame > (progress / 0.94) * (data.frames.length - 1) + 1e-6,
+            ) ?? data.milestones[0];
+          progress = (0.94 * next.frame) / (data.frames.length - 1) + 1e-10;
+          paused = true;
+        }
         if (key.base === "t")
           theme = views[(views.indexOf(theme) + 1) % views.length];
         if (key.base === "i")
@@ -273,11 +296,21 @@ export function play(data, options) {
         const now = performance.now();
         if (!paused)
           progress = clamp(
-            progress + (now - last) / (1000 * Number(options.duration)),
+            progress +
+              ((now - last) * rate) / (1000 * Number(options.duration)),
           );
         last = now;
         term.write(
-          draw(term.columns, term.rows, progress, theme, paused, true, angle),
+          draw(
+            term.columns,
+            term.rows,
+            progress,
+            theme,
+            paused,
+            true,
+            angle,
+            rate,
+          ),
         );
         if (!paused && progress < 1) timer = setTimeout(render, 1000 / 24);
       } catch (error) {

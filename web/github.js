@@ -1,3 +1,4 @@
+import { dateRange } from "./history-options.js";
 import { mix } from "./rhythm.js";
 export function repository(value) {
   // Only strip one recognized GitHub remote prefix. SSH is an input
@@ -16,7 +17,8 @@ export function repository(value) {
     throw Error("Enter a public GitHub HTTPS or SSH link, or owner/repo.");
   return match[1] + "/" + name;
 }
-export async function loadHistory(input, signal, progress) {
+export async function loadHistory(input, signal, progress, filters = {}) {
+  const { start, end } = dateRange(filters);
   const repo = repository(input);
   const endpoint = "https://api.github.com/repos/" + repo + "/commits";
   const dates = [];
@@ -30,6 +32,11 @@ export async function loadHistory(input, signal, progress) {
     const url = new URL(endpoint);
     url.searchParams.set("per_page", "100");
     url.searchParams.set("page", page);
+    if (Number.isFinite(start))
+      url.searchParams.set("since", new Date(start * 1000).toISOString());
+    if (Number.isFinite(end))
+      url.searchParams.set("until", new Date((end - 1) * 1000).toISOString());
+    if (filters.path) url.searchParams.set("path", filters.path);
     if (head) url.searchParams.set("sha", head);
     const r = await fetch(url, {
       signal,

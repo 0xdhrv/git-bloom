@@ -76,6 +76,15 @@ test("merged additions, removed paths, extension mode and safe static output", a
   assert.equal(data.branches[0][1], 5);
   assert.equal((await history(cwd, "HEAD", "extensions")).items, 1);
   assert.equal((await history(cwd, "HEAD~2", "files")).total, 2);
+  const scoped = await history(cwd, "HEAD", "files", { path: ["extensions"] });
+  assert.equal(scoped.items, 1);
+  assert.equal(scoped.total, 2);
+  assert.equal(scoped.frames[0][2], 0);
+  assert.equal(scoped.frames.at(-1)[2], 1);
+  const manifests = await history(cwd, "HEAD", "extensions", {
+    path: ["extensions/example"],
+  });
+  assert.equal(manifests.items, 1);
   const cast = join(cwd, "history.cast");
   const record = (...args) =>
     execFileSync(

@@ -11,6 +11,12 @@ description: Turn a local Git checkout or public GitHub repository into an anima
 - For a public GitHub HTTPS or SSH link without a checkout, open https://git-bloom.dhrv.pw/, enter the repository and choose **Generate**. SSH links use the public API. Never request SSH keys. Report sampling when shown. Use the CLI for exact file counts or a particular revision.
 - For a timestamp file, use **Open local file**. To create one from a checkout, redirect `git log --format=%ct` to a fresh temporary file. Browser imports count active UTC days, while the CLI counts files.
 
+## Filter and explore
+
+For a checkout, use inclusive UTC dates with `--since YYYY-MM-DD` and `--until YYYY-MM-DD`, or use `--last 30d` including today. Use `--from REV --to REV` for an inclusive topological range. Repeat `--path` and `--exclude` for repository-relative paths and quoted Git globs. The browser accepts date filters and one GitHub path. Timestamp files contain no paths.
+
+Use `--speed 0.25|0.5|1|2|4` for interactive playback and `--duration` for recordings. Milestones default to automatic commit and growth markers. Use `--milestones none` to disable them. Tag names and custom labels can appear in exports, so use `--milestones tags` or a JSON array file of `{ "ref": "HEAD", "label": "Launch" }` entries only when requested.
+
 ## Run the CLI
 
 Resolve this skill's real directory first. If `../../cli/run.js` exists relative to it, run it with Node.js 20+ using its absolute path. In a fresh source checkout, run `npm ci` in the Git Bloom root to generate `dist/`. Use `--ui` to launch the browser app locally without selecting a checkout. Otherwise use an installed `git-bloom` or substitute `npx git-bloom` for the command below.
@@ -35,4 +41,4 @@ Use `--mode extensions` only for counting Raycast extension manifests. The defau
 
 ## Verify and deliver
 
-Check the JSON summary against `git rev-list --count` at the same revision. Flag shallow checkouts. Check image dimensions or movie duration and streams with available tools. Return the output path or preview link. A static export is local unless the user asks to publish it.
+For unfiltered history, check the JSON summary against `git rev-list --count` at the same revision. When filters are active, compare only the selected commits and paths. Flag shallow checkouts. Check image dimensions or movie duration and streams with available tools. Return the output path or preview link. A static export is local unless the user asks to publish it.

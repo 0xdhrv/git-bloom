@@ -1,8 +1,19 @@
+import { dateRange } from "./history-options.js";
 import { layout, sampleIndices } from "./layout.js";
 
-export function fromDates(dates, title, seed = 2166136261) {
+export function fromDates(dates, title, seed = 2166136261, filters = {}) {
   if (Array.isArray(dates)) dates.sort((a, b) => a - b);
   else dates.sort();
+  const { start, end } = dateRange(filters);
+  let first = 0,
+    last = dates.length;
+  while (first < last && dates[first] < start) first++;
+  while (last > first && dates[last - 1] >= end) last--;
+  if (first === last) throw Error("No commits in this date range.");
+  if (first || last < dates.length)
+    dates = Array.isArray(dates)
+      ? dates.slice(first, last)
+      : dates.subarray(first, last);
   const count = new Uint32Array(dates.length + 1);
   const events = [];
   let lastDay;

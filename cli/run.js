@@ -6,6 +6,7 @@ import { basename, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { preview } from "./preview.js";
+import { speeds } from "../dist/history-options.js";
 import { history } from "./history.js";
 import { isometric } from "./isometric.js";
 import { dimensions, ranges } from "../dist/wallpaper.js";
@@ -15,7 +16,7 @@ const assets = fileURLToPath(new URL("../dist/", import.meta.url));
 const help = `git-bloom [repository] [options]
 Visualize a local Git repository (default .) as a site, terminal animation or media file.
 
-  --tui                Play in the terminal (Space, arrows, T, I, R, Q)
+  --tui                Play in the terminal (Space, arrows, S, M, T, I, R, Q)
   --cast FILE          Save a silent 80×24 asciinema .cast recording
                        Terminal themes: classic, sunflower, rings, galaxy, helix
                        Isometric themes: ${isometric.join(", ")}
@@ -23,6 +24,15 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --ui                 Open the browser app for public GitHub HTTPS or SSH links
   -o, --out DIR        New output directory (default git-bloom-site)
   --ref REV            Revision to visualize (default HEAD)
+  --since DATE         First UTC day to include (YYYY-MM-DD)
+  --until DATE         Last UTC day to include (YYYY-MM-DD)
+  --last Nd            Last N UTC days including today, e.g. 30d
+  --from REV           Start at this commit in topological order (inclusive)
+  --to REV             End revision, an alternative to --ref
+  --path GLOB          Include a repository-relative path or Git glob (repeatable)
+  --exclude GLOB       Exclude a path or Git glob (repeatable)
+  --speed N            Initial site or TUI speed: 0.25, 0.5, 1, 2, 4
+  --milestones MODE    auto (default), tags, none or a JSON file of {ref,label}
   --mode files|extensions   Count files or Raycast extension manifests
   --theme NAME         Web and media: ${Object.keys(themes).join(", ")}
   --title TEXT         Heading (default repository folder name)
@@ -99,6 +109,13 @@ async function main() {
     allowPositionals: true,
     tokens: true,
     options: {
+      ...Object.fromEntries(
+        ["since", "until", "last", "from", "to", "speed", "milestones"].map(
+          (key) => [key, { type: "string" }],
+        ),
+      ),
+      path: { type: "string", multiple: true },
+      exclude: { type: "string", multiple: true },
       angle: { type: "string" },
       tui: { type: "boolean" },
       cast: { type: "string" },
@@ -157,6 +174,13 @@ async function main() {
     throw Error(
       "Expected one repository and --mode files or extensions. See --help.",
     );
+  if (
+    v.to !== undefined &&
+    tokens.some((t) => t.kind === "option" && t.name === "ref")
+  )
+    throw Error("Choose --to or --ref.");
+  if (v.speed !== undefined && !speeds.includes(Number(v.speed)))
+    throw Error("Use --speed 0.25, 0.5, 1, 2 or 4.");
   const inTerminal = v.tui || v.cast !== undefined;
   if (
     v.angle !== undefined &&
@@ -183,6 +207,10 @@ async function main() {
   if ([v.mp4, v.png, v.wallpaper].filter((x) => x !== undefined).length > 1)
     throw Error("Choose one of --mp4, --png or --wallpaper.");
   const target = v.mp4 ?? v.png ?? v.wallpaper;
+  if (v.speed !== undefined && (v.cast || (target && !v.serve && !v.out)))
+    throw Error(
+      "--speed controls site and TUI playback. Use --duration for recordings.",
+    );
   const live = /\.mp4$/i.test(v.wallpaper ?? "");
   if (
     v.motion !== undefined &&
@@ -292,9 +320,9 @@ async function main() {
   if (font && font.toString("ascii", 0, 4) !== "wOF2")
     throw Error("Expected a WOFF2 font.");
   const data = await withProgress(v, "Reading Git history…", () =>
-    history(repo, v.ref, v.mode),
+    history(repo, v.ref, v.mode, v),
   );
-  const { frames, branches, seed, ...summary } = data;
+  const { frames, branches, seed, milestones, ...summary } = data;
   if (summary.shallow && !v.json)
     console.error(
       "Shallow checkout detected. Only reachable local history is included.",
@@ -330,6 +358,7 @@ async function main() {
     "Inter.woff2",
     "Inter-OFL.txt",
     "rhythm.js",
+    "history-options.js",
     "score.js",
     "sonnet.js",
     "wallpaper.js",
@@ -368,6 +397,8 @@ async function main() {
       branches,
       seed,
       sound: v.sound,
+      speed: Number(v.speed ?? 1),
+      milestones,
       mode: v.mode,
       title: v.title || basename(repo),
       normalized: true,

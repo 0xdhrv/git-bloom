@@ -68,6 +68,12 @@
   </div>
   <iframe id="preview" title="Animated Git history" allow="autoplay"></iframe>
 </div>
+<div id="share" hidden>
+  <button id="copy-link">Copy link</button>
+  <button id="copy-embed">Copy embed</button>
+  <span role="status"></span>
+  <textarea hidden readonly aria-label="Share text"></textarea>
+</div>
 <p class="hint">Drag to rotate the graph.</p>
 <details>
   <summary>Local repositories and CLI</summary>
@@ -87,6 +93,8 @@
         >Preview</ui-segmented-control-item
       >
       <ui-segmented-control-item value="mp4">MP4</ui-segmented-control-item>
+      <ui-segmented-control-item value="webp">WebP</ui-segmented-control-item>
+      <ui-segmented-control-item value="png">PNG</ui-segmented-control-item>
       <ui-segmented-control-item value="site">Site</ui-segmented-control-item>
     </ui-segmented-control>
   </div>
@@ -94,7 +102,7 @@
     <code id="command"></code><button class="copy">Copy</button>
   </div>
   <p>
-    Run this in your repository with Node.js 20+, npm and Git. MP4 and PNG
+    Run this in your repository with Node.js 20+, npm and Git. MP4, WebP and PNG
     exports require Chrome.
     <a href="/docs#terminal">Play or record in the terminal</a> without Chrome.
   </p>

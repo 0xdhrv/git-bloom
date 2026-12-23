@@ -12,7 +12,7 @@ export async function video(url, file, options) {
     )
     .catch(() => {
       throw Error(
-        "MP4 and PNG export require Google Chrome. Install Chrome or set CHROME_PATH to a compatible browser.",
+        "MP4, WebP and PNG export require Google Chrome. Install Chrome or set CHROME_PATH to a compatible browser.",
       );
     });
   try {
@@ -58,7 +58,7 @@ export async function video(url, file, options) {
     } else {
       for (const [group, value] of [
         ["shape", options.shape],
-        ["format", options.png ? "png" : "mp4"],
+        ["format", options.png ? "png" : options.webp ? "webp" : "mp4"],
         ["length", options.duration],
       ]) {
         if (group === "length" && options.png) continue;
@@ -66,7 +66,8 @@ export async function video(url, file, options) {
           "#" + group + ' ui-segmented-control-item[value="' + value + '"]',
         );
       }
-      if (!options.png) {
+      if (options.transparent) await page.check("#transparent");
+      if (options.mp4) {
         await page.selectOption(
           "#music",
           options.silent ? "none" : (options.sound ?? "classic"),

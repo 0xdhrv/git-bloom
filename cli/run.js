@@ -38,7 +38,9 @@ Visualize a local Git repository (default .) as a site, terminal animation or me
   --title TEXT         Heading (default repository folder name)
   --font FILE          Copy your licensed WOFF2 webfont into the output
   --mp4 FILE           Export a movie with Chrome
+  --webp FILE          Export a silent animated WebP loop at 12 fps
   --png FILE           Export a still of the completed graph
+  --transparent        Remove the background from --png
   --wallpaper FILE     Save a static .png or silent looping .mp4 (3840x2160)
   --motion NAME        Live wallpaper: drift (default) or orbit
   --size WIDTHxHEIGHT  Wallpaper pixels, up to 16 MP. Use even sides for MP4
@@ -123,6 +125,8 @@ async function main() {
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
       png: { type: "string" },
+      webp: { type: "string" },
+      transparent: { type: "boolean" },
       wallpaper: { type: "string" },
       motion: { type: "string" },
       size: { type: "string" },
@@ -204,9 +208,17 @@ async function main() {
   )
     throw Error("Use 1–80 characters for each title card.");
   const repo = resolve(positionals[0] ?? ".");
-  if ([v.mp4, v.png, v.wallpaper].filter((x) => x !== undefined).length > 1)
-    throw Error("Choose one of --mp4, --png or --wallpaper.");
-  const target = v.mp4 ?? v.png ?? v.wallpaper;
+  if (
+    [v.mp4, v.png, v.webp, v.wallpaper].filter((x) => x !== undefined).length >
+    1
+  )
+    throw Error("Choose one of --mp4, --png, --webp or --wallpaper.");
+  if (v.transparent && !v.png) throw Error("--transparent requires --png.");
+  if (v.webp !== undefined && !/\.webp$/i.test(v.webp))
+    throw Error("Use a .webp filename.");
+  if (v.webp && v.sound)
+    throw Error("Animated WebP is silent. Use --mp4 for a soundtrack.");
+  const target = v.mp4 ?? v.png ?? v.webp ?? v.wallpaper;
   if (v.speed !== undefined && (v.cast || (target && !v.serve && !v.out)))
     throw Error(
       "--speed controls site and TUI playback. Use --duration for recordings.",
@@ -256,6 +268,7 @@ async function main() {
   }
   if (
     target !== undefined &&
+    !v.webp &&
     !(v.mp4 !== undefined || live ? /\.mp4$/i : /\.png$/i).test(target)
   )
     throw Error("Use a matching .mp4 or .png filename.");
@@ -276,6 +289,7 @@ async function main() {
           "out",
           "mp4",
           "png",
+          "webp",
           "wallpaper",
           "font",
           "shape",
@@ -347,6 +361,7 @@ async function main() {
     "theme.css",
     "themes.js",
     "movie.js",
+    "webp.js",
     "logo.svg",
     "ui.js",
     "ui-LICENSE.txt",
@@ -412,9 +427,11 @@ async function main() {
       v,
       live
         ? "Rendering live wallpaper…"
-        : v.mp4
-          ? "Rendering MP4…"
-          : "Rendering PNG…",
+        : v.webp
+          ? "Rendering animated WebP…"
+          : v.mp4
+            ? "Rendering MP4…"
+            : "Rendering PNG…",
       () => video(server.url, resolve(target), v),
     );
   }
@@ -422,6 +439,7 @@ async function main() {
     ...summary,
     out: temp ? undefined : out,
     png: v.png && resolve(v.png),
+    webp: v.webp && resolve(v.webp),
     wallpaper: v.wallpaper && resolve(v.wallpaper),
     mp4: v.mp4 && resolve(v.mp4),
     url: v.serve ? server.url : undefined,
@@ -430,7 +448,14 @@ async function main() {
   console.log(
     v.json
       ? JSON.stringify(result)
-      : [result.out, result.mp4, result.png, result.wallpaper, result.url]
+      : [
+          result.out,
+          result.mp4,
+          result.png,
+          result.webp,
+          result.wallpaper,
+          result.url,
+        ]
           .filter(Boolean)
           .join("\n"),
   );

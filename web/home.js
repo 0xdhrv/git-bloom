@@ -1,7 +1,7 @@
 import { styles } from "./score.js";
 import { themes } from "./themes.js";
 import "./ui.js";
-import { loadHistory } from "./github.js";
+import { publicTimeline, sharedRequest, shareLinks } from "./share.js";
 import { fromDates } from "./timeline.js";
 const $ = (s) => document.querySelector(s);
 const player = $("#preview"),
@@ -15,7 +15,7 @@ if (!sound) {
     sound = localStorage.getItem("bloom-sound");
   } catch {}
 }
-if (!Object.hasOwn(styles, sound)) sound = null;
+if (sound !== "none" && !Object.hasOwn(styles, sound)) sound = null;
 let theme = params.get("theme") || "classic";
 if (!Object.hasOwn(themes, theme)) theme = "classic";
 const sampleDates = Array.from(
@@ -112,6 +112,55 @@ function loading(label, percent) {
   if (percent === undefined) progress.removeAttribute("value");
   else progress.value = percent;
 }
+const share = $("#share"),
+  fallback = $("#share textarea"),
+  feedback = $("#share span");
+function publicLinks() {
+  const origin = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+    ? "https://git-bloom.dhrv.pw"
+    : location.origin;
+  return shareLinks(origin, current, { theme, sound, speed });
+}
+function syncShare() {
+  share.hidden = !current.repo;
+  fallback.hidden = true;
+  fallback.value = feedback.textContent = "";
+  if (current.repo) {
+    const { link } = shareLinks(location.origin, current, {
+      theme,
+      sound,
+      speed,
+    });
+    history.replaceState(null, "", link);
+  } else {
+    const url = new URL(location.href);
+    for (const key of ["repo", "ref", "since", "until", "path", "speed"])
+      url.searchParams.delete(key);
+    if (theme !== "classic" || url.searchParams.has("theme"))
+      url.searchParams.set("theme", theme);
+    if (sound) url.searchParams.set("sound", sound);
+    history.replaceState(null, "", url);
+  }
+}
+for (const kind of ["link", "embed"]) {
+  $("#copy-" + kind).onclick = async () => {
+    if (!current.repo) return;
+    const source = current;
+    const text = publicLinks()[kind];
+    fallback.hidden = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (source === current)
+        feedback.textContent = kind === "link" ? "Link copied" : "Embed copied";
+    } catch {
+      if (source !== current) return;
+      fallback.value = text;
+      fallback.hidden = false;
+      fallback.select();
+      feedback.textContent = "Selected for copying";
+    }
+  };
+}
 function show(data, keepBounds = false) {
   loading("Drawing the first frame…");
   drawTimer = setTimeout(() => {
@@ -120,6 +169,7 @@ function show(data, keepBounds = false) {
       "The preview didn’t load. Refresh the page to try again.";
   }, 20000);
   current = data;
+  syncShare();
   if (!keepBounds) setBounds(data);
   const local = Boolean(localFile);
   $("#filter-toggle").textContent =
@@ -143,19 +193,20 @@ window.addEventListener("message", (e) => {
   else if (e.data === "painted" && !pending) loading("");
   else if (e.data === "export-open")
     player.scrollIntoView({ block: "nearest" });
-  else if (e.data?.speed) speed = e.data.speed;
-  else if (e.data?.theme || e.data?.sound) {
+  else if (e.data?.speed) {
+    speed = e.data.speed;
+    syncShare();
+    example();
+  } else if (e.data?.theme || e.data?.sound) {
     if (e.data.theme) theme = e.data.theme;
-    if (Object.hasOwn(styles, e.data.sound)) sound = e.data.sound;
-    const url = new URL(location.href);
-    url.searchParams.set("theme", theme);
-    if (sound) url.searchParams.set("sound", sound);
-    history.replaceState(null, "", url);
+    if (e.data.sound === "none" || Object.hasOwn(styles, e.data.sound))
+      sound = e.data.sound;
+    syncShare();
     example();
   }
 });
 let command = "preview";
-show(sample);
+if (!params.has("repo")) show(sample);
 localTitle.oninput = () => {
   current.title = localTitle.value.trim() || localTitle.placeholder;
   player.contentWindow.postMessage({ title: current.title }, location.origin);
@@ -172,7 +223,7 @@ $("#reset").onclick = () => {
 function busy(active) {
   $("#generate").textContent = active ? "Cancel" : "Generate";
   $("#url").readOnly = $("#open").disabled = $("#reset").disabled = active;
-  localTitle.disabled = $("#filters").disabled = active;
+  share.inert = localTitle.disabled = $("#filters").disabled = active;
   $("#url").required = !active;
 }
 file.onchange = () => {
@@ -222,14 +273,16 @@ function example() {
   const flags = {
     preview: "--serve",
     mp4: "--mp4 bloom.mp4",
+    webp: "--webp bloom.webp --duration 11",
+    png: "--png bloom.png --transparent",
     site: "--out bloom",
   };
   const cli = "npx git-bloom";
   const audio = Object.hasOwn(styles, sound) ? " --sound " + sound : "";
   $("#command").textContent =
-    `${cli} . --theme ${theme}${audio} ${flags[command]}`;
+    `${cli} . --theme ${theme}${["png", "webp"].includes(command) ? "" : audio} ${flags[command]}`;
   $("#prompt").textContent = current.repo
-    ? `Open https://git-bloom.dhrv.pw/?theme=${theme}${sound ? "&sound=" + sound : ""} and generate an animation for https://github.com/${current.repo}. Export a portrait MP4 with music and verify that it plays.`
+    ? `Open ${publicLinks().link} and export this Git Bloom history as a portrait MP4 with music. Verify that it plays.`
     : `Animate this repository locally with Git Bloom. Run ${cli} . --theme ${theme}${audio} --mp4 bloom.mp4 from the checkout. Verify that the portrait video plays with music.`;
 }
 $("ui-segmented-control").addEventListener("valuechange", (e) => {
@@ -242,27 +295,27 @@ $("#repo").onsubmit = async (e) => {
     pending.abort();
     return;
   }
+  await generate();
+};
+async function generate(ref) {
   const controller = new AbortController();
   try {
     pending = controller;
     busy(true);
     notice.textContent = "";
     loading("Reading GitHub history…");
-    const { repo, dates, total, seed } = await loadHistory(
+    const data = await publicTimeline(
       $("#url").value,
       controller.signal,
-      (i, n) => loading(`Reading page ${i} of ${n}`, (100 * (i - 1)) / n),
-      filters(),
+      (i, n) => loading("Reading page " + i + " of " + n, (100 * (i - 1)) / n),
+      { ...filters(), ref },
     );
     controller.signal.throwIfAborted();
-    const data = fromDates(dates, repo, seed);
-    data.repo = repo;
-    if (total > dates.length) {
-      data.mode = "sampled days";
-      data.total = total;
+    const { repo, total } = data;
+    if (total) {
       notice.textContent =
         "Sampled " +
-        dates.length.toLocaleString() +
+        data.frames.at(-1)[1].toLocaleString() +
         " of " +
         total.toLocaleString() +
         " commits across the timeline. Interim counts are estimates. Open a local file for every commit.";
@@ -270,7 +323,8 @@ $("#repo").onsubmit = async (e) => {
     localFile = undefined;
     show(data, current.repo === repo && Boolean(since.value || until.value));
   } catch (err) {
-    loading("");
+    if (!player.hasAttribute("src")) show(sample);
+    else loading("");
     notice.textContent = controller.signal.aborted
       ? "Canceled."
       : err instanceof TypeError
@@ -280,4 +334,19 @@ $("#repo").onsubmit = async (e) => {
     pending = null;
     busy(false);
   }
-};
+}
+
+if (params.has("repo")) {
+  try {
+    const request = sharedRequest(params);
+    $("#url").value = request.input;
+    since.value = request.filters.since ?? "";
+    until.value = request.filters.until ?? "";
+    path.value = request.filters.path ?? "";
+    speed = request.speed;
+    await generate(request.filters.ref);
+  } catch (error) {
+    show(sample);
+    notice.textContent = error.message;
+  }
+}

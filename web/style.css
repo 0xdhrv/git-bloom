@@ -611,6 +611,9 @@ dialog .caption {
 #music {
   background: var(--hover);
 }
+#format [value="wallpaper"] {
+  min-width: 6em;
+}
 dialog ui-segmented-control-item {
   line-height: 36px;
   color: var(--muted);

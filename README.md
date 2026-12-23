@@ -33,7 +33,7 @@
 - **Four soundtracks** with piano chords, a chamber ensemble, lo-fi beats or ambient swells.
 - **Interactive playback** with date ranges, path filters, five speeds and milestones.
 - **Local history** from a Git checkout or a file of up to five million timestamps.
-- **Exports** as an interactive site, an MP4 with title cards, a PNG, or a [static or live wallpaper](#static-and-live-wallpapers).
+- **Exports** as an interactive site, an MP4 with title cards, an animated WebP, a PNG with optional transparency, or a [static or live wallpaper](#static-and-live-wallpapers).
 
 ## Usage
 
@@ -58,6 +58,30 @@ For private repositories, use a local checkout or import a timestamp file.
 
 The [playground](https://git-bloom.dhrv.pw/) starts with a synthetic history. Try dragging
 the graph to rotate it or scrubbing the timeline to find a busy stretch.
+
+### Share a public repository
+
+After generating a public GitHub history, choose **Copy link** or **Copy embed**
+below the player. Both preserve the loaded Git revision, applied dates and path,
+theme, sound setting and playback speed. The embed gives visitors an interactive
+player without the surrounding editor.
+
+A link without a revision loads the latest history each time. For example,
+[open Git Bloom’s history](https://git-bloom.dhrv.pw/?repo=0xdhrv/git-bloom&theme=fern&speed=2)
+or put this HTML on a page that allows iframes.
+
+```html
+<iframe src="https://git-bloom.dhrv.pw/embed?repo=0xdhrv/git-bloom&amp;theme=fern"
+  title="Git Bloom history" width="100%" height="480" loading="lazy"
+  style="border:0" allowfullscreen></iframe>
+```
+
+Each viewer fetches public data from GitHub. Sampling and rate limits still
+apply. The URL includes the selected path and revision. Local files and
+checkout histories stay on your machine. Share those as exported files or
+host the generated site yourself.
+
+### Import a local log
 
 For private repositories or a complete commit timeline, run this in your checkout.
 
@@ -257,6 +281,8 @@ npx git-bloom . --theme orbit --mp4 orbit.mp4 --shape landscape \
   --duration 11 --sound lofi --intro "First commit" --outro "Today"
 
 npx git-bloom . --theme aurora --png aurora.png --shape square
+npx git-bloom . --theme fern --png fern.png --transparent --no-labels
+npx git-bloom . --theme rings --webp rings.webp --shape landscape --duration 11
 ```
 
 CLI media exports require Google Chrome. Set `CHROME_PATH` for a custom installation.
@@ -265,13 +291,20 @@ Add `--out site` to keep the interactive site too.
 | Option | Values |
 | --- | --- |
 | `--shape` | `portrait` (720 × 1280), `square` (1080 × 1080) or `landscape` (1280 × 720) |
-| `--duration` | 11, 22 or 44 seconds at 30 fps. Defaults to 44. |
+| `--duration` | 11, 22 or 44 seconds. MP4 uses 30 fps and animated WebP uses 12 fps. Both default to 44 seconds. |
 | `--sound` | `classic`, `sonnet`, `lofi` or `ambient`. Use `--silent` to skip music. |
 | `--intro`, `--outro` | Up to 80 characters each. Each card uses 1.5 seconds of the selected duration. |
 | `--no-labels` | Hide the title, date and counts. |
 
-`--mp4` plays the full timeline. PNG captures the final graph in the CLI or the current frame
-in the browser. Browser video export needs WebCodecs H.264 support over HTTPS or localhost.
+**Export → WebP** makes a silent loop of the full timeline. Choose 11 seconds
+for a smaller file. WebP requires a browser that can encode WebP images.
+Choose MP4 for music and title cards.
+
+**Export → PNG** captures the current frame in the browser and the final graph
+in the CLI. Enable **Transparent background** or pass `--transparent` to remove
+the background and edge fades. Turn off labels for just the artwork.
+
+Browser MP4 export needs WebCodecs H.264 support over HTTPS or localhost.
 
 ## Agent skill
 

@@ -410,7 +410,6 @@ style.onchange = () => {
     localStorage.setItem("bloom-sound", style.value);
   } catch {}
   previewScore = null;
-  if (embedded) parent.postMessage({ sound: style.value }, location.origin);
   mute(false);
   if (!playing) setPlaying(true);
 };
@@ -483,6 +482,11 @@ function tick(now) {
 }
 function mute(value) {
   muted = value;
+  if (embedded)
+    parent.postMessage(
+      { sound: value ? "none" : style.value },
+      location.origin,
+    );
   sound.setAttribute("aria-label", value ? "Enable sound" : "Mute sound");
   $("#wave").setAttribute(
     "d",
@@ -569,11 +573,16 @@ function updateExport() {
   wallPanel.hidden = !wall;
   $("#media-settings").hidden = wall;
   $("#video-settings").hidden = settings.format !== "mp4";
+  $("#length").hidden = settings.format === "png";
+  $("#png-settings").hidden = settings.format !== "png";
+  $("#webp-info").hidden = settings.format !== "webp";
   $("#resolution").textContent = sizes[settings.shape].join(" × ");
   $("#download").disabled = false;
   $("#download").textContent = wall
     ? "Save wallpaper"
-    : "Save " + settings.format.toUpperCase();
+    : settings.format === "webp"
+      ? "Save WebP"
+      : "Save " + settings.format.toUpperCase();
   if (wall) {
     resumeWall = playing;
     setPlaying(false);
@@ -626,7 +635,8 @@ $("#dismiss").onclick = () => dialog.close();
 $("#download").onclick = async () => {
   const { format, shape, length } = settings;
   const wall = format === "wallpaper";
-  const track = music.value;
+  const track = format === "mp4" ? music.value : "none";
+  const transparent = format === "png" && $("#transparent").checked;
   const showLabels = $("#labels").checked;
   const resume = playing || resumeWall;
   resumeWall = false;
@@ -653,9 +663,11 @@ $("#download").onclick = async () => {
     ? "Rendering wallpaper…"
     : format === "png"
       ? "Rendering image…"
-      : track !== "none"
-        ? "Composing music…"
-        : "Preparing video…";
+      : format === "webp"
+        ? "Rendering WebP…"
+        : track !== "none"
+          ? "Composing music…"
+          : "Preparing video…";
   try {
     if (wall) {
       const blob = await wallpaper.export(
@@ -673,7 +685,6 @@ $("#download").onclick = async () => {
       );
       return;
     }
-    const { encode } = format === "png" ? {} : await import("./encode.js");
     const output = document.createElement("canvas"),
       layer = document.createElement("canvas");
     const [width, height] = sizes[shape];
@@ -682,7 +693,7 @@ $("#download").onclick = async () => {
     const ratio = theme === "pixelated" ? 0.25 : 1;
     layer.width = width * ratio;
     layer.height = height * ratio;
-    const c = output.getContext("2d", { alpha: false }),
+    const c = output.getContext("2d", { alpha: transparent }),
       graph = layer.getContext("2d");
     graph.scale(ratio, ratio);
     c.imageSmoothingEnabled = false;
@@ -704,12 +715,14 @@ $("#download").onclick = async () => {
         frame: i,
         opacity,
         ending,
-      } = format === "png"
+      } = format !== "mp4"
         ? { frame: input, opacity: 0 }
         : scene(input, Number(length), intro.checked, outro.checked);
       draw(graph, width, height, i, theme, spin);
-      c.fillStyle = background;
-      c.fillRect(0, 0, width, height);
+      if (!transparent) {
+        c.fillStyle = background;
+        c.fillRect(0, 0, width, height);
+      }
       c.drawImage(layer, 0, 0, width, height);
       if (opacity) {
         c.save();
@@ -742,8 +755,10 @@ $("#download").onclick = async () => {
       c.save();
       c.globalAlpha = 1 - opacity;
       const [stamp, n, items] = frames[min(i, frames.length - 1)];
-      c.fillStyle = fade;
-      c.fillRect(0, 0, width, height);
+      if (!transparent) {
+        c.fillStyle = fade;
+        c.fillRect(0, 0, width, height);
+      }
       c.fillStyle = foreground;
       c.save();
       c.font = "600 " + (height < 900 ? 19 : 25) + "px Inter, sans-serif";
@@ -766,20 +781,33 @@ $("#download").onclick = async () => {
       );
       c.restore();
     }
-    const movie =
-      format === "png"
-        ? await new Promise((resolve) => {
-            paint(frame);
-            output.toBlob(resolve, "image/png");
-          })
-        : await encode(
-            output,
-            paint,
-            (p) => (status.textContent = "Rendering video · " + p + "%"),
-            controller.signal,
-            track === "none" ? null : await soundtrack(Number(length), track),
-            Number(length),
-          );
+    let movie;
+    if (format === "png") {
+      paint(frame);
+      movie = await new Promise((resolve) =>
+        output.toBlob(resolve, "image/png"),
+      );
+      if (!movie) throw Error("Could not encode the PNG.");
+    } else if (format === "webp") {
+      const { animatedWebP } = await import("./webp.js");
+      movie = await animatedWebP(
+        output,
+        paint,
+        (p) => (status.textContent = "Rendering WebP · " + p + "%"),
+        controller.signal,
+        Number(length),
+      );
+    } else {
+      const { encode } = await import("./encode.js");
+      movie = await encode(
+        output,
+        paint,
+        (p) => (status.textContent = "Rendering video · " + p + "%"),
+        controller.signal,
+        track === "none" ? null : await soundtrack(Number(length), track),
+        Number(length),
+      );
+    }
     controller.signal.throwIfAborted();
     status.textContent = "";
     downloadBlob(movie, "git-bloom-" + theme + "." + format);

@@ -1,6 +1,7 @@
 import { themes } from "../web/themes.js";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { once } from "node:events";
@@ -130,6 +131,62 @@ try {
     "src/app",
   );
   assert.equal(await speed.inputValue(), "2");
+  // Capture the actual copy actions without touching the user's clipboard.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text) => {
+          window.copied = text;
+        },
+      },
+    });
+  });
+  await page.fill("#path", "unapplied");
+  await page.click("#copy-link");
+  const copied = new URL(await page.evaluate(() => window.copied));
+  assert.equal(copied.searchParams.get("path"), "src/app");
+  assert.equal(copied.searchParams.get("ref"), "abc");
+  assert.equal(copied.searchParams.get("speed"), "2");
+  await page.click("#copy-embed");
+  const embed = await page.evaluate(() => window.copied);
+  const shared = await browser.newPage();
+  const requests = [];
+  shared.on("pageerror", (error) => errors.push(error.message));
+  await shared.route("https://api.github.com/**", (route) => {
+    requests.push(new URL(route.request().url()));
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: [{ sha: "abc", commit: { committer: { date: "2026-01-01" } } }],
+    });
+  });
+  await shared.goto(url + copied.search);
+  const restored = shared.frameLocator("#preview");
+  await restored.getByText("owner/demo.git", { exact: true }).waitFor();
+  assert.equal(await restored.locator("#speed").inputValue(), "2");
+  assert.equal(await shared.inputValue("#path"), "src/app");
+  const localEmbed = embed.replace(copied.origin + "/", url);
+  // Host the snippet on a different loopback origin, as a blog would.
+  const host = createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end(localEmbed);
+  });
+  host.listen(0, "127.0.0.1");
+  await once(host, "listening");
+  try {
+    await shared.goto("http://127.0.0.1:" + host.address().port + "/");
+  } finally {
+    host.close();
+  }
+  const widget = shared.frameLocator("iframe").frameLocator("iframe");
+  await widget.getByText("owner/demo.git", { exact: true }).waitFor();
+  await widget.locator("#play").click();
+  await widget.locator(".activity .played").first().waitFor();
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(request.searchParams.get("sha"), "abc");
+    assert.equal(request.searchParams.get("path"), "src/app");
+  }
+  await shared.close();
   await page.fill("#path", "");
   const title = page.getByLabel("Title", { exact: true });
   assert.ok(await title.isHidden());
@@ -140,6 +197,8 @@ try {
   });
   await player.getByText("bloom", { exact: true }).waitFor();
   assert.equal(await title.inputValue(), "bloom");
+  assert.ok(await page.locator("#share").isHidden());
+  assert.ok(!new URL(page.url()).searchParams.has("repo"));
   await title.fill("");
   await player.getByText("My repo", { exact: true }).waitFor();
   await title.fill("  Project <One>  ");
@@ -169,6 +228,97 @@ try {
   await player.locator("#opening").fill("First commit");
   await player.locator('#format [value="png"]').click();
   await player.locator("#video-settings").waitFor({ state: "hidden" });
+  // Decode exported bytes in Chrome. Check real alpha and animation, not just file names.
+  async function exportMedia(ext) {
+    const saved = page.waitForEvent("download", { timeout: 120000 });
+    await player.locator("#download").click();
+    const download = await saved;
+    assert.ok(download.suggestedFilename().endsWith("." + ext));
+    const path = url + "test." + ext;
+    const downloadPath = await download.path();
+    await page.route(
+      path,
+      (route) =>
+        route.fulfill({
+          body: readFileSync(downloadPath),
+          contentType: "image/" + ext,
+        }),
+      { times: 1 },
+    );
+    return path;
+  }
+  assert.ok(!(await player.locator("#transparent").isChecked()));
+  const opaque = await exportMedia("png");
+  assert.equal(
+    await page.evaluate(async (path) => {
+      const bitmap = await createImageBitmap(await (await fetch(path)).blob());
+      const ctx = new OffscreenCanvas(1, 1).getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    }, opaque),
+    255,
+  );
+  await player.locator("#save:enabled").click();
+  await player.locator("#transparent").check();
+  const clear = await exportMedia("png");
+  const alpha = await page.evaluate(async (path) => {
+    const image = await createImageBitmap(await (await fetch(path)).blob());
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    let visible = 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i]) visible++;
+    return [
+      pixels[3],
+      pixels.at(-1),
+      visible > 0,
+      visible < (image.width * image.height) / 2,
+    ];
+  }, clear);
+  assert.deepEqual(alpha, [0, 0, true, true]);
+  await player.locator("#save:enabled").click();
+  await player.locator('#format [value="webp"]').click();
+  await player.locator('#length [value="11"]').click();
+  assert.ok(await player.locator("#transparent").isHidden());
+  assert.ok(await player.locator("#music").isHidden());
+  const animated = await exportMedia("webp");
+  const info = await page.evaluate(async (path) => {
+    const decoder = new ImageDecoder({
+      type: "image/webp",
+      data: await (await fetch(path)).arrayBuffer(),
+    });
+    await decoder.tracks.ready;
+    const track = decoder.tracks.selectedTrack;
+    const result = [
+      track.animated,
+      track.frameCount,
+      track.repetitionCount === Infinity,
+    ];
+    for (const frameIndex of [0, track.frameCount - 1]) {
+      const { image } = await decoder.decode({ frameIndex });
+      result.push(
+        image.displayWidth,
+        image.displayHeight,
+        image.timestamp + image.duration,
+      );
+      image.close();
+    }
+    decoder.close();
+    return result;
+  }, animated);
+  assert.deepEqual(info, [
+    true,
+    132,
+    true,
+    720,
+    1280,
+    83000,
+    720,
+    1280,
+    11000000,
+  ]);
+  await player.locator("#save:enabled").click();
   await player.locator('#format [value="wallpaper"]').click();
   await player.locator("#screen-size").selectOption("custom");
   await player.locator("#wall-width").fill("9000");
@@ -270,7 +420,9 @@ try {
   await page.goto(url + "docs");
   await page.locator("article").waitFor();
   assert.deepEqual(errors, []);
-  console.log("Local CLI, browser player and log import passed.");
+  console.log(
+    "Local CLI, player, sharing, cross-origin embed, log import and media exports passed.",
+  );
 } finally {
   lines.close();
   if (cli.exitCode === null) {

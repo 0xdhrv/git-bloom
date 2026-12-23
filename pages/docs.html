@@ -14,6 +14,18 @@
     it samples the history, up to 1,200 commits.
   </p>
 
+  <h2 id="sharing">Share or embed a public history</h2>
+  <p>
+    After generating a GitHub history, choose Copy link or Copy embed below
+    the player. Paste the embed HTML into a page that accepts iframes. Both
+    options preserve the loaded revision, applied dates and path, theme,
+    sound and speed. Each viewer loads the history from GitHub.
+  </p>
+  <p>
+    For a link that follows the default branch, omit the revision as in
+    <a href="/?repo=0xdhrv/git-bloom&amp;theme=fern">this example</a>.
+    Local imports stay on your device. Export an image or video to share them.
+  </p>
   <h2>Private or large repositories</h2>
   <p>
     Run this command in your repository. In Create, choose Open local file and
@@ -186,7 +198,8 @@ npx git-bloom . --from v1.0.0 --to v2.0.0 --milestones tags --serve</pre>
   <h2>Export an image or video</h2>
   <p>
     Choose a theme, rotate the graph and select Export. PNG saves the current
-    frame. MP4 plays the full history in 11, 22 or 44 seconds, including 1.5
+    frame. Select Transparent background to remove the background and edge fades.
+    WebP loops the full timeline at 12 fps without sound. MP4 plays the full history in 11, 22 or 44 seconds, including 1.5
     seconds for each optional title card.
   </p>
   <pre>
@@ -197,8 +210,10 @@ npx git-bloom . --theme fern --sound lofi --duration 22 \
     To hear a chamber arrangement based on your commits, select Sonnet in
     Soundtrack or add <code>--sound sonnet</code> to a video command.
     <a href="/sound">Listen to all four soundtracks</a>.
-    CLI exports of MP4, PNG and wallpaper files require Chrome.
+    CLI exports of MP4, WebP, PNG and wallpaper files require Chrome.
   </p>
+  <pre>npx git-bloom . --webp history.webp --duration 11
+npx git-bloom . --png artwork.png --transparent --no-labels</pre>
 </article>
 <details>
   <summary>More CLI options</summary>

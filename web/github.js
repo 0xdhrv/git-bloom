@@ -26,7 +26,7 @@ export async function loadHistory(input, signal, progress, filters = {}) {
   let pages = 1,
     total = 0,
     remaining = 60,
-    head;
+    head = filters.ref;
   async function read(page) {
     signal.throwIfAborted();
     const url = new URL(endpoint);
@@ -45,6 +45,8 @@ export async function loadHistory(input, signal, progress, filters = {}) {
     });
     if (r.status === 404)
       throw Error("Repository not found. Check the URL and public access.");
+    if (r.status === 422)
+      throw Error("GitHub could not find the requested revision or history.");
     if (r.status === 409) throw Error("This repository has no commits yet.");
     if ([403, 429].includes(r.status))
       throw Error(
@@ -74,5 +76,5 @@ export async function loadHistory(input, signal, progress, filters = {}) {
     progress(i + 1, budget);
     await read(1 + Math.round(((pages - 1) * i) / (budget - 1)));
   }
-  return { repo, dates, total, seed };
+  return { repo, dates, total, seed, head };
 }

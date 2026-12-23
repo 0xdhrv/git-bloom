@@ -830,3 +830,27 @@ kbd {
 #filter-toggle[aria-expanded="true"] {
   color: var(--accent-text);
 }
+
+#share:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 14px;
+}
+#share button { color: var(--accent-text); }
+#share textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  padding: 8px;
+}
+
+@media (max-width: 440px) {
+  #repo ~ details ui-segmented-control-item {
+    padding-inline: 5px;
+  }
+}

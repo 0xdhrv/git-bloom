@@ -86,6 +86,7 @@
       <div id="format">
         <ui-segmented-control aria-label="Format" default-value="mp4"
           ><ui-segmented-control-item value="mp4">MP4</ui-segmented-control-item
+          ><ui-segmented-control-item value="webp">WebP</ui-segmented-control-item
           ><ui-segmented-control-item value="png">PNG</ui-segmented-control-item
           ><ui-segmented-control-item value="wallpaper"
             >Wallpaper</ui-segmented-control-item
@@ -210,19 +211,23 @@
             ></ui-segmented-control
           >
         </div>
+        <label class="option" id="png-settings" hidden>
+          <input type="checkbox" id="transparent" />Transparent background
+        </label>
+        <small id="webp-info" hidden>Animated loop · 12 fps · No sound</small>
+        <div id="length">
+          <div class="label">Duration</div>
+          <ui-segmented-control aria-label="Length" default-value="44"
+            ><ui-segmented-control-item value="44"
+              >44s</ui-segmented-control-item
+            ><ui-segmented-control-item value="22"
+              >22s</ui-segmented-control-item
+            ><ui-segmented-control-item value="11"
+              >11s</ui-segmented-control-item
+            ></ui-segmented-control
+          >
+        </div>
         <div id="video-settings">
-          <div id="length">
-            <div class="label">Duration</div>
-            <ui-segmented-control aria-label="Length" default-value="44"
-              ><ui-segmented-control-item value="44"
-                >44s</ui-segmented-control-item
-              ><ui-segmented-control-item value="22"
-                >22s</ui-segmented-control-item
-              ><ui-segmented-control-item value="11"
-                >11s</ui-segmented-control-item
-              ></ui-segmented-control
-            >
-          </div>
           <label class="row option"
             >Soundtrack<select id="music"></select
           ></label>

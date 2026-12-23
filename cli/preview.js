@@ -5,6 +5,7 @@ export async function preview(dir, { font, ui, port = 0 } = {}) {
   const types = {
     "index.html": "text/html",
     "logo.svg": "image/svg+xml",
+    "webp.js": "text/javascript",
     "movie.js": "text/javascript",
     "themes.js": "text/javascript",
     "ui.js": "text/javascript",
@@ -24,6 +25,9 @@ export async function preview(dir, { font, ui, port = 0 } = {}) {
   };
   if (ui) {
     Object.assign(types, {
+      "share.js": "text/javascript",
+      "embed.html": "text/html",
+      "embed.js": "text/javascript",
       "player.html": "text/html",
       "home.css": "text/css",
       "site.js": "text/javascript",
